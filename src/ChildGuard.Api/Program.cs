@@ -140,6 +140,8 @@ builder.Services.AddRateLimiter(options =>
     options.AddPolicy(RateLimitPolicies.LiveVerify, PerIdentityFixedWindow(limits.GetValue("LiveVerifyPerMinute", 20), TimeSpan.FromMinutes(1)));
     // The app uploads a batch about every 30 s; this leaves room for catching up after a lost connection.
     options.AddPolicy(RateLimitPolicies.Location, PerIdentityFixedWindow(limits.GetValue("LocationPerMinute", 30), TimeSpan.FromMinutes(1)));
+    // Generous: a driver in trouble retries; resends are idempotent. It only stops floods.
+    options.AddPolicy(RateLimitPolicies.Emergency, PerIdentityFixedWindow(limits.GetValue("EmergencyPerMinute", 20), TimeSpan.FromMinutes(1)));
 });
 
 builder.Services.AddCors(options =>

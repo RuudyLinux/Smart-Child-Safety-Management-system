@@ -382,3 +382,21 @@ public enum TripAlertKind
     /// <summary>No good GPS fix for longer than the stale limit during an open trip.</summary>
     GpsInterrupted = 2
 }
+
+public enum EmergencyType
+{
+    Medical = 1,
+    Accident = 2,
+    VehicleBreakdown = 3,
+    StudentSafety = 4,
+    Security = 5,
+    Other = 6
+}
+
+/// <summary>Open -> Acknowledged -> Resolved (Resolved is final; an Open emergency may be resolved directly).</summary>
+public enum EmergencyStatus
+{
+    Open = 1,
+    Acknowledged = 2,
+    Resolved = 3
+}

@@ -115,3 +115,22 @@ public class TripAlertConfiguration : IEntityTypeConfiguration<TripAlert>
         b.HasOne(x => x.Trip).WithMany().HasForeignKey(x => x.BusTripId).OnDelete(DeleteBehavior.Restrict);
     }
 }
+
+public class BusEmergencyConfiguration : IEntityTypeConfiguration<BusEmergency>
+{
+    public void Configure(EntityTypeBuilder<BusEmergency> b)
+    {
+        b.HasKey(x => x.BusEmergencyId);
+        b.Property(x => x.Version).IsConcurrencyToken();
+        b.Property(x => x.Description).HasMaxLength(1000);
+        b.Property(x => x.Resolution).HasMaxLength(1000);
+        b.Property(x => x.LocationSource).HasMaxLength(20);
+        b.Property(x => x.ClientReportId).IsRequired().HasMaxLength(64);
+        // A resend of the same report (lost response, retry) returns the original.
+        b.HasIndex(x => new { x.DriverId, x.ClientReportId }).IsUnique();
+        b.HasIndex(x => new { x.Status, x.ReceivedAt });
+        b.HasOne(x => x.Driver).WithMany().HasForeignKey(x => x.DriverId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne(x => x.Bus).WithMany().HasForeignKey(x => x.BusId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne(x => x.Trip).WithMany().HasForeignKey(x => x.BusTripId).OnDelete(DeleteBehavior.Restrict);
+    }
+}

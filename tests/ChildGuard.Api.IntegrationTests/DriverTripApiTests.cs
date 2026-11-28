@@ -349,6 +349,46 @@ public class DriverTripApiTests : IClassFixture<DriverVerificationFactory>
     }
 
     [Fact]
+    public async Task Emergency_ReportedOnce_GuardiansOnBoardTold_AdminAcknowledgesAndResolves()
+    {
+        ResetFace();
+        var w = await ArrangeAsync();
+        var (driver, _) = await SignInDriverAsync(w);
+        var trip = await Read<TripDto>(await driver.PostAsJsonAsync("/api/driver/trips", new StartTripRequest(TripDirection.ToSchool), Json.Options));
+        var h = await Read<TripHandoverDto>(await ScanAsync(driver, trip.TripId, w.Child.CardUid, w.HomeStopId));
+        await FaceAsync(driver, h.HandoverId); // the child is now on the bus
+
+        var request = new ReportEmergencyRequest("sos-" + Guid.NewGuid().ToString("N"), EmergencyType.Medical, "Child feels unwell", 21.17, 72.83, 10);
+        var first = await Read<EmergencyDto>(await driver.PostAsJsonAsync("/api/driver/emergencies", request, Json.Options));
+        var again = await Read<EmergencyDto>(await driver.PostAsJsonAsync("/api/driver/emergencies", request, Json.Options));
+        Assert.Equal(first.EmergencyId, again.EmergencyId);
+        Assert.Equal(trip.TripId, first.TripId);
+        Assert.Equal(1, first.GuardiansNotified);
+        Assert.True(first.AdminEmailsSent + first.AdminEmailsFailed >= 1); // every active admin was attempted
+
+        var admin = await _api.AdminClientAsync();
+        var open = await Read<List<EmergencyDto>>(await admin.GetAsync("/api/transport-ops/emergencies?unresolvedOnly=true"));
+        Assert.Contains(open, e => e.EmergencyId == first.EmergencyId);
+        Assert.Equal(EmergencyStatus.Acknowledged,
+            (await Read<EmergencyDto>(await admin.PostAsync($"/api/transport-ops/emergencies/{first.EmergencyId}/acknowledge", null))).Status);
+        Assert.Equal(EmergencyStatus.Acknowledged, (await Read<EmergencyDto>(await driver.GetAsync($"/api/driver/emergencies/{first.EmergencyId}"))).Status);
+        var resolved = await Read<EmergencyDto>(await admin.PostAsJsonAsync($"/api/transport-ops/emergencies/{first.EmergencyId}/resolve",
+            new ResolveEmergencyRequest("Parent collected the child at the next stop; school nurse informed."), Json.Options));
+        Assert.Equal(EmergencyStatus.Resolved, resolved.Status);
+
+        Assert.Equal(HttpStatusCode.Forbidden, (await admin.PostAsJsonAsync("/api/driver/emergencies", request, Json.Options)).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await driver.GetAsync("/api/transport-ops/emergencies")).StatusCode);
+        var other = await ArrangeAsync();
+        var (otherDriver, _) = await SignInDriverAsync(other);
+        Assert.Equal(HttpStatusCode.NotFound, (await otherDriver.GetAsync($"/api/driver/emergencies/{first.EmergencyId}")).StatusCode);
+
+        await using var db = _api.NewDb();
+        Assert.True(await db.Notifications.AnyAsync(n => n.GuardianId == w.Child.GuardianId && n.RelatedEntityType == "BusEmergency"));
+        Assert.True(await db.AuditEntries.AnyAsync(a => a.Action == "BusEmergencyResolved"));
+        await driver.PostAsync($"/api/driver/trips/{trip.TripId}/end", null);
+    }
+
+    [Fact]
     public async Task SignIn_NeedsTheActivatedDevicesSecret()
     {
         var w = await ArrangeAsync();
