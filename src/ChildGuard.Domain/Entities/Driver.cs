@@ -19,8 +19,15 @@ public class Driver
     public DateOnly? LicenseExpiresOn { get; set; }
     public DateOnly? JoinedOn { get; set; }
     public RecordStatus Status { get; set; } = RecordStatus.Active;
+
+    // ---- Driver app sign-in (managed by admins). Null hash = never activated.
+    public bool LoginEnabled { get; set; }
+    public string? PasswordHash { get; set; }
+    public int FailedLoginCount { get; set; }
+    public DateTime? LockedUntil { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
     public ICollection<Bus> Buses { get; set; } = new List<Bus>();
     public DriverPhoto? Photo { get; set; }
+    public ICollection<DriverDevice> Devices { get; set; } = new List<DriverDevice>();
 }

@@ -233,6 +233,77 @@ namespace ChildGuard.Infrastructure.Persistence.Migrations
                     b.ToTable("Buses");
                 });
 
+            modelBuilder.Entity("ChildGuard.Domain.Entities.BusTrip", b =>
+                {
+                    b.Property<int>("BusTripId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("BusTripId"));
+
+                    b.Property<int>("BusId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Direction")
+                        .HasColumnType("int");
+
+                    b.Property<int>("DriverId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("EndedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<int>("OnboardAtEnd")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("OpenBusKey")
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("int")
+                        .HasComputedColumnSql("CASE WHEN `State` IN (1, 2) THEN `BusId` ELSE NULL END", true);
+
+                    b.Property<int?>("OpenDriverKey")
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("int")
+                        .HasComputedColumnSql("CASE WHEN `State` IN (1, 2) THEN `DriverId` ELSE NULL END", true);
+
+                    b.Property<DateTime?>("PausedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<int>("RouteId")
+                        .HasColumnType("int");
+
+                    b.Property<DateOnly>("ServiceDate")
+                        .HasColumnType("date");
+
+                    b.Property<DateTime>("StartedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<int>("State")
+                        .HasColumnType("int");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("int unsigned");
+
+                    b.HasKey("BusTripId");
+
+                    b.HasIndex("BusId");
+
+                    b.HasIndex("OpenBusKey")
+                        .IsUnique();
+
+                    b.HasIndex("OpenDriverKey")
+                        .IsUnique();
+
+                    b.HasIndex("RouteId");
+
+                    b.HasIndex("DriverId", "StartedAt");
+
+                    b.HasIndex("ServiceDate", "BusId");
+
+                    b.ToTable("BusTrips");
+                });
+
             modelBuilder.Entity("ChildGuard.Domain.Entities.DataImport", b =>
                 {
                     b.Property<int>("DataImportId")
@@ -318,6 +389,9 @@ namespace ChildGuard.Infrastructure.Persistence.Migrations
                         .HasMaxLength(30)
                         .HasColumnType("varchar(30)");
 
+                    b.Property<int>("FailedLoginCount")
+                        .HasColumnType("int");
+
                     b.Property<string>("FullName")
                         .IsRequired()
                         .HasMaxLength(150)
@@ -337,6 +411,16 @@ namespace ChildGuard.Infrastructure.Persistence.Migrations
                         .HasMaxLength(50)
                         .HasColumnType("varchar(50)");
 
+                    b.Property<DateTime?>("LockedUntil")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<bool>("LoginEnabled")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<string>("PasswordHash")
+                        .HasMaxLength(200)
+                        .HasColumnType("varchar(200)");
+
                     b.Property<string>("Phone")
                         .HasMaxLength(30)
                         .HasColumnType("varchar(30)");
@@ -350,6 +434,86 @@ namespace ChildGuard.Infrastructure.Persistence.Migrations
                         .IsUnique();
 
                     b.ToTable("Drivers");
+                });
+
+            modelBuilder.Entity("ChildGuard.Domain.Entities.DriverActivationCode", b =>
+                {
+                    b.Property<int>("DriverActivationCodeId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("DriverActivationCodeId"));
+
+                    b.Property<string>("CodeHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("varchar(64)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<int>("CreatedByAdminId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("DriverId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("ExpiresAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<DateTime?>("SupersededAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<DateTime?>("UsedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.HasKey("DriverActivationCodeId");
+
+                    b.HasIndex("CodeHash")
+                        .IsUnique();
+
+                    b.HasIndex("DriverId");
+
+                    b.ToTable("DriverActivationCodes");
+                });
+
+            modelBuilder.Entity("ChildGuard.Domain.Entities.DriverDevice", b =>
+                {
+                    b.Property<int>("DriverDeviceId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("DriverDeviceId"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<int>("DriverId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Label")
+                        .HasMaxLength(100)
+                        .HasColumnType("varchar(100)");
+
+                    b.Property<DateTime>("LastUsedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<DateTime?>("RevokedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<string>("TokenHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("varchar(64)");
+
+                    b.HasKey("DriverDeviceId");
+
+                    b.HasIndex("DriverId");
+
+                    b.HasIndex("TokenHash")
+                        .IsUnique();
+
+                    b.ToTable("DriverDevices");
                 });
 
             modelBuilder.Entity("ChildGuard.Domain.Entities.DriverPhoto", b =>
@@ -859,6 +1023,9 @@ namespace ChildGuard.Infrastructure.Persistence.Migrations
                     b.Property<int?>("BusId")
                         .HasColumnType("int");
 
+                    b.Property<int?>("BusTripId")
+                        .HasColumnType("int");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime(6)");
 
@@ -896,6 +1063,8 @@ namespace ChildGuard.Infrastructure.Persistence.Migrations
                     b.HasKey("JourneyEventId");
 
                     b.HasIndex("BusId");
+
+                    b.HasIndex("BusTripId");
 
                     b.HasIndex("RfidCardId");
 
@@ -1138,6 +1307,9 @@ namespace ChildGuard.Infrastructure.Persistence.Migrations
 
                     b.Property<TimeOnly?>("DropTime")
                         .HasColumnType("time(6)");
+
+                    b.Property<int>("Kind")
+                        .HasColumnType("int");
 
                     b.Property<string>("Name")
                         .IsRequired()
@@ -1648,6 +1820,152 @@ namespace ChildGuard.Infrastructure.Persistence.Migrations
                     b.ToTable("TransportAuditEntries", (string)null);
                 });
 
+            modelBuilder.Entity("ChildGuard.Domain.Entities.TripDiscrepancy", b =>
+                {
+                    b.Property<int>("TripDiscrepancyId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("TripDiscrepancyId"));
+
+                    b.Property<int>("BusTripId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<int>("Kind")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Resolution")
+                        .HasMaxLength(500)
+                        .HasColumnType("varchar(500)");
+
+                    b.Property<DateTime?>("ResolvedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<int?>("ResolvedByAdminId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("StudentId")
+                        .HasColumnType("int");
+
+                    b.HasKey("TripDiscrepancyId");
+
+                    b.HasIndex("ResolvedAt");
+
+                    b.HasIndex("StudentId");
+
+                    b.HasIndex("BusTripId", "StudentId", "Kind")
+                        .IsUnique();
+
+                    b.ToTable("TripDiscrepancies");
+                });
+
+            modelBuilder.Entity("ChildGuard.Domain.Entities.TripHandover", b =>
+                {
+                    b.Property<int>("TripHandoverId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("TripHandoverId"));
+
+                    b.Property<int>("BusTripId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("ClientRecordedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<DateTime?>("DecidedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<int?>("EventType")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("ExpiresAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<int>("FaceAttempts")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("GuardianId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("JourneyEventId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("LivenessResult")
+                        .HasColumnType("int");
+
+                    b.Property<string>("MaskedCardUid")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("varchar(40)");
+
+                    b.Property<double?>("MatchScore")
+                        .HasColumnType("double");
+
+                    b.Property<DateTime>("ReceivedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<string>("RejectCode")
+                        .HasMaxLength(40)
+                        .HasColumnType("varchar(40)");
+
+                    b.Property<string>("RejectMessage")
+                        .HasMaxLength(300)
+                        .HasColumnType("varchar(300)");
+
+                    b.Property<bool>("RequiresGuardianFace")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<int?>("RfidCardId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("RouteStopId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ScanId")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("varchar(64)");
+
+                    b.Property<int>("State")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("StudentId")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("SubmittedOffline")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<int?>("VerificationSessionId")
+                        .HasColumnType("int");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("int unsigned");
+
+                    b.HasKey("TripHandoverId");
+
+                    b.HasIndex("GuardianId");
+
+                    b.HasIndex("JourneyEventId");
+
+                    b.HasIndex("RfidCardId");
+
+                    b.HasIndex("RouteStopId");
+
+                    b.HasIndex("BusTripId", "ScanId")
+                        .IsUnique();
+
+                    b.HasIndex("BusTripId", "State");
+
+                    b.HasIndex("StudentId", "ReceivedAt");
+
+                    b.ToTable("TripHandovers");
+                });
+
             modelBuilder.Entity("ChildGuard.Domain.Entities.VerificationSession", b =>
                 {
                     b.Property<int>("Id")
@@ -1676,7 +1994,10 @@ namespace ChildGuard.Infrastructure.Persistence.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime(6)");
 
-                    b.Property<int>("CreatedByAdminId")
+                    b.Property<int?>("CreatedByAdminId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("DriverId")
                         .HasColumnType("int");
 
                     b.Property<DateTime>("ExpiresAt")
@@ -1704,6 +2025,9 @@ namespace ChildGuard.Infrastructure.Persistence.Migrations
                     b.Property<int>("StudentId")
                         .HasColumnType("int");
 
+                    b.Property<int?>("TripHandoverId")
+                        .HasColumnType("int");
+
                     b.Property<int?>("VerificationId")
                         .HasColumnType("int");
 
@@ -1712,6 +2036,8 @@ namespace ChildGuard.Infrastructure.Persistence.Migrations
                         .HasColumnType("int unsigned");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("DriverId");
 
                     b.HasIndex("NeutralFrameHash")
                         .IsUnique();
@@ -1750,6 +2076,33 @@ namespace ChildGuard.Infrastructure.Persistence.Migrations
                         .WithMany("Buses")
                         .HasForeignKey("RouteId")
                         .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("Driver");
+
+                    b.Navigation("Route");
+                });
+
+            modelBuilder.Entity("ChildGuard.Domain.Entities.BusTrip", b =>
+                {
+                    b.HasOne("ChildGuard.Domain.Entities.Bus", "Bus")
+                        .WithMany()
+                        .HasForeignKey("BusId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("ChildGuard.Domain.Entities.Driver", "Driver")
+                        .WithMany()
+                        .HasForeignKey("DriverId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("ChildGuard.Domain.Entities.Route", "Route")
+                        .WithMany()
+                        .HasForeignKey("RouteId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Bus");
 
                     b.Navigation("Driver");
 
@@ -1828,6 +2181,28 @@ namespace ChildGuard.Infrastructure.Persistence.Migrations
                         });
 
                     b.Navigation("Address");
+                });
+
+            modelBuilder.Entity("ChildGuard.Domain.Entities.DriverActivationCode", b =>
+                {
+                    b.HasOne("ChildGuard.Domain.Entities.Driver", "Driver")
+                        .WithMany()
+                        .HasForeignKey("DriverId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Driver");
+                });
+
+            modelBuilder.Entity("ChildGuard.Domain.Entities.DriverDevice", b =>
+                {
+                    b.HasOne("ChildGuard.Domain.Entities.Driver", "Driver")
+                        .WithMany("Devices")
+                        .HasForeignKey("DriverId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Driver");
                 });
 
             modelBuilder.Entity("ChildGuard.Domain.Entities.DriverPhoto", b =>
@@ -2003,6 +2378,11 @@ namespace ChildGuard.Infrastructure.Persistence.Migrations
                         .HasForeignKey("BusId")
                         .OnDelete(DeleteBehavior.Restrict);
 
+                    b.HasOne("ChildGuard.Domain.Entities.BusTrip", "Trip")
+                        .WithMany()
+                        .HasForeignKey("BusTripId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("ChildGuard.Domain.Entities.RfidCard", "RfidCard")
                         .WithMany("JourneyEvents")
                         .HasForeignKey("RfidCardId")
@@ -2040,6 +2420,8 @@ namespace ChildGuard.Infrastructure.Persistence.Migrations
                     b.Navigation("Student");
 
                     b.Navigation("StudentBusAssignment");
+
+                    b.Navigation("Trip");
                 });
 
             modelBuilder.Entity("ChildGuard.Domain.Entities.Notification", b =>
@@ -2277,6 +2659,71 @@ namespace ChildGuard.Infrastructure.Persistence.Migrations
                     b.Navigation("Authorization");
                 });
 
+            modelBuilder.Entity("ChildGuard.Domain.Entities.TripDiscrepancy", b =>
+                {
+                    b.HasOne("ChildGuard.Domain.Entities.BusTrip", "Trip")
+                        .WithMany()
+                        .HasForeignKey("BusTripId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("ChildGuard.Domain.Entities.Student", "Student")
+                        .WithMany()
+                        .HasForeignKey("StudentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Student");
+
+                    b.Navigation("Trip");
+                });
+
+            modelBuilder.Entity("ChildGuard.Domain.Entities.TripHandover", b =>
+                {
+                    b.HasOne("ChildGuard.Domain.Entities.BusTrip", "Trip")
+                        .WithMany()
+                        .HasForeignKey("BusTripId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("ChildGuard.Domain.Entities.Guardian", "Guardian")
+                        .WithMany()
+                        .HasForeignKey("GuardianId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("ChildGuard.Domain.Entities.JourneyEvent", "JourneyEvent")
+                        .WithMany()
+                        .HasForeignKey("JourneyEventId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("ChildGuard.Domain.Entities.RfidCard", "RfidCard")
+                        .WithMany()
+                        .HasForeignKey("RfidCardId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("ChildGuard.Domain.Entities.RouteStop", "Stop")
+                        .WithMany()
+                        .HasForeignKey("RouteStopId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("ChildGuard.Domain.Entities.Student", "Student")
+                        .WithMany()
+                        .HasForeignKey("StudentId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Guardian");
+
+                    b.Navigation("JourneyEvent");
+
+                    b.Navigation("RfidCard");
+
+                    b.Navigation("Stop");
+
+                    b.Navigation("Student");
+
+                    b.Navigation("Trip");
+                });
+
             modelBuilder.Entity("ChildGuard.Domain.Entities.VerificationSession", b =>
                 {
                     b.HasOne("ChildGuard.Domain.Entities.Student", "Student")
@@ -2296,6 +2743,8 @@ namespace ChildGuard.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("ChildGuard.Domain.Entities.Driver", b =>
                 {
                     b.Navigation("Buses");
+
+                    b.Navigation("Devices");
 
                     b.Navigation("Photo");
                 });
