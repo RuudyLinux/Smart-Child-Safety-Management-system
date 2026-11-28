@@ -130,6 +130,16 @@ public class LocationServiceTests
     }
 
     [Fact]
+    public async Task MockProviderFix_IsSuspicious()
+    {
+        await Start();
+        _time.Advance(TimeSpan.FromSeconds(30));
+        var r = (await Send(new LocationPointInput(_time.UtcNow, Lat, Lon, 5, 5, 90, IsMocked: true))).Value!;
+        Assert.Equal(LocationFlag.Suspicious, Assert.Single(_repo.Points).Flag);
+        Assert.Equal(TripGpsStatus.NoData, r.Location.Status);
+    }
+
+    [Fact]
     public async Task NormalBusSpeed_IsNotSuspicious()
     {
         await Start();

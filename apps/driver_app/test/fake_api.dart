@@ -31,6 +31,11 @@ class FakeDriverApi implements DriverApi {
     return _next<FaceAttempt>(liveAnswers);
   }
 
+  final List<(int, int)> locationUploads = [];
+
+  @override
+  Future<void> uploadLocations(int tripId, List<dynamic> fixes) async => locationUploads.add((tripId, fixes.length));
+
   @override
   noSuchMethod(Invocation invocation) => throw UnimplementedError(invocation.memberName.toString());
 }

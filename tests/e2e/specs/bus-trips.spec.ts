@@ -18,8 +18,11 @@ test('route stop can be marked as the school stop', async ({ page, data }) => {
   const modal = page.locator('#stopAdd');
   await modal.getByLabel('Stop name').fill(uid('Gate'));
   await modal.locator('[data-stop-kind]').selectOption('School');
+  await modal.locator('[data-stop-lat]').fill('21.170200');
+  await modal.locator('[data-stop-lon]').fill('72.831100');
   await modal.getByRole('button', { name: 'Save stop' }).click();
   await expect(page.locator('[data-school-stop]')).toHaveCount(1);
+  await expect(page.locator('[data-stop-coords]')).toHaveText('21.1702, 72.8311');
 });
 
 test('driver app access: activation code shown once, sign-in can be disabled', async ({ page, data, api }) => {

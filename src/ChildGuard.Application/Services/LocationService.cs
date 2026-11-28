@@ -77,7 +77,8 @@ public class LocationService : ILocationService
                     AccuracyMeters = p.Accuracy, SpeedMps = p.Speed is >= 0 ? p.Speed : null,
                     HeadingDegrees = p.Heading is >= 0 and < 360 ? p.Heading : null
                 };
-                point.Flag = p.Accuracy > _options.MaxAccuracyMeters ? LocationFlag.LowAccuracy
+                point.Flag = p.IsMocked == true ? LocationFlag.Suspicious
+                    : p.Accuracy > _options.MaxAccuracyMeters ? LocationFlag.LowAccuracy
                     : reference is not null && SpeedKmh(reference, point) > _options.MaxSpeedKmh ? LocationFlag.Suspicious
                     : LocationFlag.Ok;
                 if (point.Flag == LocationFlag.Ok) reference = point;

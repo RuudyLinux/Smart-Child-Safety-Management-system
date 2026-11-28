@@ -103,6 +103,41 @@ No image is stored. Frames go from the phone camera straight to the API and on t
   guardian step is open returns that same step. A tap after the checkpoint is recorded is refused as
   `ALREADY_RECORDED`.
 
+## 5a. GPS tracking
+
+While a trip is open (Active or Paused), the app records the phone's real GPS, including with the screen off:
+
+- **Android:** a foreground service with the notification "Trip in progress — sharing bus location".
+- **iOS:** the Location background mode, which needs the "Always" permission.
+
+Tracking starts and stops with the server's open trip, so it resumes when the app is reopened. Sampling keeps one
+fix every 10 s or every 25 m, whichever comes first. Fixes keep the phone's own timestamps, wait in memory and are
+sent every 30 s (and before the trip ends) in batches of up to 100. A failed upload keeps them for the next try.
+
+`POST /api/driver/trips/{id}/locations` accepts fixes only for the driver's own open trip. The server judges each fix:
+
+| Check | Result |
+|---|---|
+| lat/lon out of range, (0, 0), recorded in the future (+2 min) or before the trip started | refused (index + reason in the response) |
+| accuracy worse than 100 m | stored as `LowAccuracy` |
+| implied speed over 150 km/h from the last good fix, or a mock-location provider (Android) | stored as `Suspicious` |
+| same trip and same device time again | duplicate, not stored twice |
+
+Only `Ok` fixes are the bus's position. The trip's GPS status is one of:
+
+- `Live`
+- `Stale`: no good fix for 120 s
+- `NoData`
+- `Ended`
+
+The admin Bus Trips pages show the status, the last fix with an OpenStreetMap link, and the suspicious and
+low-accuracy counts (`GET /api/transport-ops/trips/{id}/location`). The driver dashboard shows Live, Finding
+position, No recent position, Not reaching the server, Permission needed or Location off, with *Open settings* and
+*Try again*.
+
+Route stops have optional latitude and longitude (admin web → route → stop), used in the next phase for arrival
+estimates. All thresholds are in the `Location` configuration section. The phone never simulates a position.
+
 ## 6. Offline
 
 The server accepts `offline: true` scans with the phone's capture time (`clientRecordedAt`). It allows ±2 minutes
@@ -130,6 +165,8 @@ All driver endpoints require role `Driver` (`DriverOnly`). Another driver's trip
 | GET | `/api/driver/handovers/{id}` | |
 | POST | `/api/driver/handovers/{id}/challenge` | fresh head-turn challenge |
 | POST | `/api/driver/handovers/{id}/live-verify` | `{challengeToken, frames[{imageBase64,tMs}]}` → `{handover, face}` |
+| POST | `/api/driver/trips/{id}/locations` | `{points[{recordedAt, latitude, longitude, accuracy?, speed?, heading?, isMocked?}]}` (1-100) |
+| GET | `/api/driver/trips/{id}/location` | current GPS status and last good fix |
 
 Admin endpoints (`AdminOnly`) under `/api/transport-ops`:
 
@@ -164,7 +201,10 @@ flutter build ipa --dart-define=API_BASE_URL=https://api.your-school.example
 
 - Identity: Android `in.childguard.driver`, iOS `in.childguard.driver`, name "ChildGuard Driver". It is separate from
   the guardian app.
-- Android permissions: INTERNET, CAMERA, NFC. NFC and camera hardware are marked not required.
+- Android permissions: INTERNET, CAMERA, NFC, fine/coarse/background location, foreground service (location), notifications.
+  NFC, camera and GPS hardware are marked not required. On Android 10+ the driver must choose "Allow all the time"
+  in the settings for screen-off tracking; the app says so and opens the settings.
+- iOS: location usage strings and `UIBackgroundModes: location` are set.
 - iOS: `NSCameraUsageDescription`, `NFCReaderUsageDescription`, ISO 7816 select identifiers, and the
   `Runner.entitlements` NFC Tag Reading capability. The Apple developer account must have *NFC Tag Reading* enabled
   for the bundle id. iOS cannot be built on Windows.
@@ -176,8 +216,7 @@ flutter build ipa --dart-define=API_BASE_URL=https://api.your-school.example
 
 These are later phases. The app labels them as unavailable and never fakes them:
 
-- live GPS and background location
-- parent live map and estimated arrival time
+- parent live map (OpenStreetMap via `flutter_map`, chosen) and estimated arrival time
 - bus-approaching and trip-start/end parent notifications
 - the emergency/SOS screen
 - the fleet dashboard
