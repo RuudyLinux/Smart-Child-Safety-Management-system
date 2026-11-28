@@ -82,7 +82,9 @@ public enum AttendanceEventType
 public enum EventSource
 {
     Rfid = 1,
-    Manual = 2
+    Manual = 2,
+    /// <summary>Recorded by a driver on a bus trip (RFID, plus a live guardian face at home stops).</summary>
+    DriverApp = 3
 }
 
 public enum VerificationResult
@@ -180,7 +182,8 @@ public enum NotificationType
 public enum AppRole
 {
     Admin = 1,
-    Guardian = 2
+    Guardian = 2,
+    Driver = 3
 }
 
 /// <summary>
@@ -305,4 +308,44 @@ public enum SchoolDayKind
     HalfDay = 4,
     SpecialTiming = 5,
     WorkingDay = 6
+}
+
+/// <summary>What a stop is. Only a School stop allows RFID-only checkpoints on a trip.</summary>
+public enum RouteStopKind
+{
+    Regular = 1,
+    School = 2
+}
+
+public enum TripDirection
+{
+    /// <summary>Morning: home stops to school.</summary>
+    ToSchool = 1,
+    /// <summary>Afternoon: school to home stops.</summary>
+    FromSchool = 2
+}
+
+public enum TripState
+{
+    Active = 1,
+    /// <summary>Open but no scans are accepted.</summary>
+    Paused = 2,
+    Completed = 3
+}
+
+/// <summary>Where one scan on a trip stands. Only Authorized means a checkpoint was recorded.</summary>
+public enum HandoverState
+{
+    /// <summary>RFID passed at a home stop; a live authorised guardian face is still required.</summary>
+    AwaitingFace = 1,
+    Authorized = 2,
+    Rejected = 3,
+    /// <summary>The face step was not completed in time.</summary>
+    Expired = 4
+}
+
+public enum TripDiscrepancyKind
+{
+    /// <summary>The trip ended while the records still showed the student on the bus.</summary>
+    OnboardAtTripEnd = 1
 }

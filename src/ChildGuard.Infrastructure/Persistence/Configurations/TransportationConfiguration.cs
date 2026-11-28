@@ -18,6 +18,7 @@ public class DriverConfiguration : IEntityTypeConfiguration<Driver>
         b.Property(x => x.EmergencyContactName).HasMaxLength(150);
         b.Property(x => x.EmergencyContactPhone).HasMaxLength(30);
         b.Property(x => x.LicenseCategory).HasMaxLength(30);
+        b.Property(x => x.PasswordHash).HasMaxLength(200);
         b.OwnsOne(x => x.Address, PostalAddressMapping.Map);
     }
 }
