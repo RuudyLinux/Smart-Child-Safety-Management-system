@@ -98,6 +98,18 @@ internal sealed class FakeTripRepository : ITripRepository
         return Task.CompletedTask;
     }
 
+    public Task<List<StudentBusAssignment>> GetActiveAssignmentsAsync(CancellationToken ct = default) =>
+        Task.FromResult(Assignments.Where(a => a.Status == RecordStatus.Active).ToList());
+
+    public Task<List<BusTrip>> ListTripsAsync(DateOnly serviceDate, CancellationToken ct = default) =>
+        Task.FromResult(Trips.Where(t => t.ServiceDate == serviceDate).ToList());
+
+    public Task<TripDiscrepancy?> GetDiscrepancyAsync(int discrepancyId, CancellationToken ct = default) =>
+        Task.FromResult(Discrepancies.FirstOrDefault(d => d.TripDiscrepancyId == discrepancyId));
+
+    public Task<List<TripDiscrepancy>> ListUnresolvedDiscrepanciesAsync(CancellationToken ct = default) =>
+        Task.FromResult(Discrepancies.Where(d => d.ResolvedAt == null).ToList());
+
     /// <summary>Set to make the next save fail as a lost race would.</summary>
     public bool FailNextSave { get; set; }
 

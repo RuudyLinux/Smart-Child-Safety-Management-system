@@ -38,6 +38,14 @@ public interface ITripRepository
     Task<List<TripHandover>> ListHandoversAsync(int tripId, CancellationToken ct = default);
     Task AddHandoverAsync(TripHandover handover, CancellationToken ct = default);
 
+    // ---- admin read side
+    /// <summary>Every active bus assignment, with student, bus (and its route) and the pickup and drop stops.</summary>
+    Task<List<StudentBusAssignment>> GetActiveAssignmentsAsync(CancellationToken ct = default);
+    /// <summary>Trips on a school date, with bus, route and driver.</summary>
+    Task<List<BusTrip>> ListTripsAsync(DateOnly serviceDate, CancellationToken ct = default);
+    Task<TripDiscrepancy?> GetDiscrepancyAsync(int discrepancyId, CancellationToken ct = default);
+    Task<List<TripDiscrepancy>> ListUnresolvedDiscrepanciesAsync(CancellationToken ct = default);
+
     /// <summary>Throws <see cref="ConcurrencyConflictException"/> when a version token or unique key refused the write.</summary>
     Task SaveChangesAsync(CancellationToken ct = default);
 }
@@ -54,6 +62,18 @@ public interface ITripHandoverService
     Task<Result<HandoverFaceResultDto>> LiveVerifyAsync(int driverId, int handoverId, LiveVerifyRequest request, CancellationToken ct = default);
     Task<Result<TripHandoverDto>> GetAsync(int driverId, int handoverId, CancellationToken ct = default);
     Task<Result<List<TripHandoverDto>>> ListAsync(int driverId, int tripId, CancellationToken ct = default);
+    /// <summary>Admin view of every attempt on a trip (no driver scope: callers must be admins).</summary>
+    Task<List<TripHandoverDto>> ListForTripAsync(int tripId, CancellationToken ct = default);
+}
+
+/// <summary>Admin side of trips: today's trips, their attempts, safety discrepancies and students whose stops block a handover.</summary>
+public interface ITripAdminService
+{
+    Task<List<AdminTripDto>> ListTripsAsync(DateOnly serviceDate, CancellationToken ct = default);
+    Task<Result<AdminTripDto>> GetTripAsync(int tripId, CancellationToken ct = default);
+    Task<List<StopIssueDto>> GetStopIssuesAsync(CancellationToken ct = default);
+    Task<List<TripDiscrepancyDto>> ListUnresolvedDiscrepanciesAsync(CancellationToken ct = default);
+    Task<Result> ResolveDiscrepancyAsync(int discrepancyId, int adminId, ResolveDiscrepancyRequest request, CancellationToken ct = default);
 }
 
 /// <summary>Trip lifecycle for the driver app. Every call is scoped to the calling driver.</summary>

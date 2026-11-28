@@ -17,7 +17,7 @@ public class TripRepository : ITripRepository
             .Where(b => b.DriverId == driverId).ToListAsync(ct);
 
     public Task<BusTrip?> GetTripAsync(int tripId, CancellationToken ct = default) =>
-        _db.BusTrips.Include(t => t.Bus).Include(t => t.Route).FirstOrDefaultAsync(t => t.BusTripId == tripId, ct);
+        _db.BusTrips.Include(t => t.Bus).Include(t => t.Route).Include(t => t.Driver).FirstOrDefaultAsync(t => t.BusTripId == tripId, ct);
 
     public Task<BusTrip?> GetOpenTripForBusAsync(int busId, CancellationToken ct = default) =>
         _db.BusTrips.Include(t => t.Bus).Include(t => t.Route)
@@ -95,6 +95,22 @@ public class TripRepository : ITripRepository
 
     public async Task AddHandoverAsync(TripHandover handover, CancellationToken ct = default) =>
         await _db.TripHandovers.AddAsync(handover, ct);
+
+    public Task<List<StudentBusAssignment>> GetActiveAssignmentsAsync(CancellationToken ct = default) =>
+        _db.StudentBusAssignments.Include(a => a.Student).Include(a => a.Bus).ThenInclude(b => b.Route)
+            .Include(a => a.PickupStop).Include(a => a.DropStop)
+            .Where(a => a.Status == RecordStatus.Active && a.Student.Status == RecordStatus.Active)
+            .ToListAsync(ct);
+
+    public Task<List<BusTrip>> ListTripsAsync(DateOnly serviceDate, CancellationToken ct = default) =>
+        _db.BusTrips.Include(t => t.Bus).Include(t => t.Route).Include(t => t.Driver)
+            .Where(t => t.ServiceDate == serviceDate).ToListAsync(ct);
+
+    public Task<TripDiscrepancy?> GetDiscrepancyAsync(int discrepancyId, CancellationToken ct = default) =>
+        _db.TripDiscrepancies.Include(d => d.Student).FirstOrDefaultAsync(d => d.TripDiscrepancyId == discrepancyId, ct);
+
+    public Task<List<TripDiscrepancy>> ListUnresolvedDiscrepanciesAsync(CancellationToken ct = default) =>
+        _db.TripDiscrepancies.Include(d => d.Student).Where(d => d.ResolvedAt == null).ToListAsync(ct);
 
     public async Task SaveChangesAsync(CancellationToken ct = default)
     {

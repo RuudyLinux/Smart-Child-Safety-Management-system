@@ -19,10 +19,18 @@ public record DriverBusDto(int BusId, string BusNumber, string? RegistrationNumb
     int? RouteId, string? RouteName, List<TripStopDto> Stops, List<RosterStudentDto> Roster);
 
 public record TripDiscrepancyDto(int DiscrepancyId, int StudentId, string StudentName, TripDiscrepancyKind Kind,
-    DateTime CreatedAt, DateTime? ResolvedAt, string? Resolution);
+    DateTime CreatedAt, DateTime? ResolvedAt, string? Resolution, int TripId = 0, int? ResolvedByAdminId = null);
 
 public record TripDto(int TripId, int BusId, string BusNumber, int RouteId, string? RouteName, int DriverId,
     TripDirection Direction, TripState State, DateOnly ServiceDate, DateTime StartedAt, DateTime? PausedAt, DateTime? EndedAt,
     int OnboardAtEnd, List<TripDiscrepancyDto> Discrepancies);
+
+public record AdminTripDto(TripDto Trip, string DriverName, string? DriverEmployeeCode, int Authorized, int Rejected, int AwaitingFace);
+
+/// <summary>A student whose pickup or drop-off stop cannot be used for a home handover, and why (null = fine).</summary>
+public record StopIssueDto(int StudentId, string StudentName, string? Grade, int BusId, string BusNumber, string? RouteName,
+    string? PickupStopName, string? PickupIssue, string? DropStopName, string? DropIssue);
+
+public record ResolveDiscrepancyRequest(string Resolution);
 
 public record DriverHomeDto(int DriverId, string FullName, string? EmployeeCode, List<DriverBusDto> Buses, TripDto? OpenTrip);

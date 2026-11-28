@@ -49,6 +49,7 @@ public class RouteStopRequestValidator : AbstractValidator<RouteStopRequest>
     {
         RuleFor(x => x.Name).NotEmpty().MaximumLength(100);
         RuleFor(x => x.Address).MaximumLength(200);
+        RuleFor(x => x.Kind).IsInEnum().When(x => x.Kind is not null);
     }
 }
 
