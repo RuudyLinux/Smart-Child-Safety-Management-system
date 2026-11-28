@@ -44,6 +44,11 @@ internal sealed class FakeDriverAccessRepository : IDriverAccessRepository
         return Task.CompletedTask;
     }
 
+    public List<int> DriversWithPhoto { get; } = new();
+
+    public Task<bool> HasPhotoAsync(int driverId, CancellationToken ct = default) =>
+        Task.FromResult(DriversWithPhoto.Contains(driverId));
+
     public Task SaveChangesAsync(CancellationToken ct = default) => Task.CompletedTask;
 }
 
