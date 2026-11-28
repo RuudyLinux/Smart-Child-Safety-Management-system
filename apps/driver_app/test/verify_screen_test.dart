@@ -3,8 +3,11 @@ import 'package:driver_app/core/session_store.dart';
 import 'package:driver_app/data/models.dart';
 import 'package:driver_app/features/verify/verify_screen.dart';
 import 'package:driver_app/rfid/mock_rfid_reader.dart';
+import 'package:driver_app/rfid/rfid_reader.dart';
+import 'package:driver_app/rfid/usb_wedge_rfid_reader.dart';
 import 'package:driver_app/state/app_state.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 
@@ -30,13 +33,13 @@ void main() {
   ], const []);
   final trip = Trip(1, 5, 'B-05', 3, 'North', TripDirection.toSchool, TripState.active, DateTime.now(), null, 0, const []);
 
-  Future<FakeDriverApi> pump(WidgetTester tester) async {
+  Future<FakeDriverApi> pump(WidgetTester tester, {RfidReader? reader}) async {
     final api = FakeDriverApi();
     final app = AppState(client: ApiClient(baseUrl: 'http://test'), api: api, store: _MemoryStore());
     await tester.pumpWidget(MultiProvider(
       providers: [
         ChangeNotifierProvider.value(value: app),
-        Provider.value(value: RfidReaderFactory([MockRfidReader()])),
+        Provider.value(value: RfidReaderFactory([reader ?? MockRfidReader()])),
       ],
       child: MaterialApp(home: VerifyScreen(trip: trip, bus: bus)),
     ));
@@ -71,5 +74,21 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Not authorised'), findsOneWidget);
     expect(find.text('Asha is not assigned to this bus.'), findsOneWidget);
+  });
+
+  testWidgets('USB reader: the typed card number is sent once to the server', (tester) async {
+    final api = await pump(tester, reader: UsbWedgeRfidReader());
+    api.scanAnswers.add(handover(HandoverState.awaitingFace, event: 'BusBoarding', face: true));
+    await tester.tap(find.text('Scan student card'));
+    await tester.pump();
+    expect(find.text('Waiting for the card…'), findsOneWidget);
+    for (final c in '0004521987'.split('')) {
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.digit1, character: c);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.digit1);
+    }
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+    expect(api.scans.single.cardUid, '0004521987');
+    expect(find.text('Scan guardian face'), findsOneWidget);
   });
 }
