@@ -5,6 +5,8 @@ import 'core/api_client.dart';
 import 'core/session_store.dart';
 import 'core/theme.dart';
 import 'data/driver_api.dart';
+import 'location/geolocator_location_source.dart';
+import 'location/location_tracker.dart';
 import 'features/auth/sign_in_screen.dart';
 import 'features/home/home_screen.dart';
 import 'rfid/mock_rfid_reader.dart';
@@ -14,7 +16,9 @@ import 'state/app_state.dart';
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
   final client = ApiClient();
-  final app = AppState(client: client, api: HttpDriverApi(client), store: SecureSessionStore())..init();
+  final api = HttpDriverApi(client);
+  final tracker = LocationTracker(source: GeolocatorLocationSource(), upload: api.uploadLocations);
+  final app = AppState(client: client, api: api, store: SecureSessionStore(), tracker: tracker)..init();
   runApp(DriverApp(app: app, readers: RfidReaderFactory.forPlatform(nfc: NfcRfidReader())));
 }
 
@@ -27,6 +31,7 @@ class DriverApp extends StatelessWidget {
   Widget build(BuildContext context) => MultiProvider(
         providers: [
           ChangeNotifierProvider.value(value: app),
+          if (app.tracker != null) ChangeNotifierProvider.value(value: app.tracker!),
           Provider.value(value: readers),
         ],
         child: MaterialApp(

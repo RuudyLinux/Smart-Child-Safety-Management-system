@@ -3,8 +3,9 @@ using ChildGuard.Domain.Enums;
 namespace ChildGuard.Application.DTOs;
 
 /// <param name="RecordedAt">When the phone took the fix (UTC, ISO 8601).</param>
+/// <param name="IsMocked">The phone reported the fix as coming from a mock-location provider (Android).</param>
 public record LocationPointInput(DateTime RecordedAt, double Latitude, double Longitude,
-    double? Accuracy = null, double? Speed = null, double? Heading = null);
+    double? Accuracy = null, double? Speed = null, double? Heading = null, bool? IsMocked = null);
 
 public record LocationBatchRequest(List<LocationPointInput> Points);
 

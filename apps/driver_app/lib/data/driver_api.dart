@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import '../core/api_client.dart';
+import '../location/location_source.dart';
 import 'models.dart';
 
 /// The driver endpoints of ChildGuard.Api. Abstract so screens and controllers can be tested without a server.
@@ -16,6 +17,9 @@ abstract class DriverApi {
   Future<Handover> scan(int tripId, {required String cardUid, required int stopId, required String scanId});
   Future<LiveChallenge> challenge(int handoverId);
   Future<FaceAttempt> liveVerify(int handoverId, String challengeToken, List<LiveFrame> frames);
+
+  /// Sends GPS fixes (1-100). Returns normally once the server has judged every fix.
+  Future<void> uploadLocations(int tripId, List<GpsFix> fixes);
 }
 
 class HttpDriverApi implements DriverApi {
@@ -76,6 +80,11 @@ class HttpDriverApi implements DriverApi {
   @override
   Future<LiveChallenge> challenge(int handoverId) async =>
       LiveChallenge.fromJson(_map(await client.post('/api/driver/handovers/$handoverId/challenge')));
+
+  @override
+  Future<void> uploadLocations(int tripId, List<GpsFix> fixes) async {
+    await client.post('/api/driver/trips/$tripId/locations', {'points': fixes.map((f) => f.toJson()).toList()});
+  }
 
   @override
   Future<FaceAttempt> liveVerify(int handoverId, String challengeToken, List<LiveFrame> frames) async =>

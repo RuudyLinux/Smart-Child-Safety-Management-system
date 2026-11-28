@@ -4,16 +4,20 @@ import '../core/api_client.dart';
 import '../core/session_store.dart';
 import '../data/driver_api.dart';
 import '../data/models.dart';
+import '../location/location_tracker.dart';
 
 enum AuthStatus { loading, needsActivation, needsSignIn, signedIn }
 
 /// Sign-in state and the driver's bus and trip. The server is the only source of truth: after every trip action the
 /// home data is reloaded from it.
 class AppState extends ChangeNotifier {
-  AppState({required this.client, required this.api, required this.store, DateTime Function()? now})
+  AppState({required this.client, required this.api, required this.store, this.tracker, DateTime Function()? now})
       : _now = now ?? DateTime.now {
     client.onUnauthorized = _onUnauthorized;
   }
+
+  /// Bus GPS for the open trip. Null in tests that do not exercise location.
+  final LocationTracker? tracker;
 
   final ApiClient client;
   final DriverApi api;
@@ -84,6 +88,7 @@ class AppState extends ChangeNotifier {
   }
 
   Future<void> signOut() async {
+    await tracker?.stop();
     client.token = null;
     home = null;
     await store.clearToken();
@@ -110,10 +115,29 @@ class AppState extends ChangeNotifier {
     try {
       home = await api.me();
       homeError = null;
+      await _syncTracking();
     } on ApiException catch (e) {
       homeError = e.message;
     }
     notifyListeners();
+  }
+
+  /// GPS runs exactly while the server says a trip is open (Active or Paused), also after the app restarts.
+  Future<void> _syncTracking() async {
+    final t = tracker;
+    if (t == null) return;
+    final open = trip;
+    if (open != null && open.isOpen) {
+      await t.start(open.tripId);
+    } else if (t.running) {
+      await t.stop();
+    }
+  }
+
+  /// Asks for location again (after the driver changed the permission or switched location on).
+  Future<void> retryLocation() async {
+    final open = trip;
+    if (tracker != null && open != null) await tracker!.start(open.tripId);
   }
 
   Future<String?> startTrip(TripDirection direction) => _tripAction(() => api.startTrip(direction, busId: bus?.busId));
@@ -125,6 +149,8 @@ class AppState extends ChangeNotifier {
     working = true;
     notifyListeners();
     try {
+      // Send every waiting fix while the trip still accepts them.
+      await tracker?.flush();
       final ended = await api.endTrip(trip!.tripId);
       await loadHome();
       return (ended, null);

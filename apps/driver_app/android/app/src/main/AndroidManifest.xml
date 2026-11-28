@@ -5,6 +5,15 @@
     <uses-permission android:name="android.permission.CAMERA" />
     <!-- Student RFID cards through the phone's NFC (13.56 MHz). -->
     <uses-permission android:name="android.permission.NFC" />
+    <!-- Bus position during an open trip, also with the screen off (foreground service with a visible notification). -->
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-feature android:name="android.hardware.location.gps" android:required="false" />
     <!-- Not required: a phone without NFC can still use an external Bluetooth / USB reader. -->
     <uses-feature android:name="android.hardware.nfc" android:required="false" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />

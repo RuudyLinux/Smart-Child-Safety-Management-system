@@ -10,6 +10,14 @@
 	<string>ChildGuard Driver</string>
 	<key>NSCameraUsageDescription</key>
 	<string>The camera records a short live check of the guardian handing over or receiving a student. Nothing is saved on this phone.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>The bus position is shared with the school during a trip.</string>
+	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+	<string>The bus position is shared with the school during a trip, also while the phone is locked. Tracking stops when the trip ends.</string>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>location</string>
+	</array>
 	<key>NFCReaderUsageDescription</key>
 	<string>NFC reads the student's school card when they board or leave the bus.</string>
 	<key>com.apple.developer.nfc.readersession.iso7816.select-identifiers</key>

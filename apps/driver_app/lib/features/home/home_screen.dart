@@ -6,6 +6,7 @@ import '../../data/models.dart';
 import '../../state/app_state.dart';
 import '../../widgets/ui.dart';
 import '../verify/verify_screen.dart';
+import 'gps_card.dart';
 
 /// Dashboard: the driver's bus and route, the trip controls, live counts and the student list.
 class HomeScreen extends StatelessWidget {
@@ -46,6 +47,7 @@ class HomeScreen extends StatelessWidget {
               const SizedBox(height: 12),
               _TripCard(trip: trip, bus: bus),
               const SizedBox(height: 12),
+              if (app.tracker != null) ...[const GpsCard(), const SizedBox(height: 12)],
               _Counts(bus: bus, trip: trip),
               const SizedBox(height: 12),
               const SectionTitle('Students'),
@@ -53,7 +55,7 @@ class HomeScreen extends StatelessWidget {
               if (bus.roster.isEmpty) const Text('No students are assigned to this bus.', style: TextStyle(color: CgColors.textMuted)),
             ],
             const SizedBox(height: 24),
-            const StatusBanner.info('Live GPS tracking and the emergency button are not part of this version of the app.'),
+            const StatusBanner.info('The emergency button is not part of this version of the app.'),
           ],
         ),
       ),
