@@ -354,7 +354,7 @@ public class TripHandoverService : ITripHandoverService
     {
         var assignment = await _journey.GetActiveBusAssignmentAsync(student.StudentId, ct);
         if (assignment is null || assignment.BusId != trip.BusId)
-            return new(HandoverCodes.WrongBus, $"{student.FullName} is not assigned to this bus.");
+            return new(HandoverCodes.WrongBus, "This student is not assigned to this bus.");
 
         if (eventType is JourneyEventType.BusBoarding or JourneyEventType.BusDropoff)
         {
@@ -467,9 +467,11 @@ public class TripHandoverService : ITripHandoverService
 
     private async Task<TripHandoverDto> ToDtoAsync(TripHandover h, CancellationToken ct)
     {
-        Student? student = h.StudentId is int sid ? h.Student ?? await _students.GetByIdAsync(sid, ct) : null;
+        // A card from another bus: the refusal is kept with the student for the audit, but the driver is not told who it is.
+        var hidden = h.RejectCode == HandoverCodes.WrongBus;
+        Student? student = h.StudentId is int sid && !hidden ? h.Student ?? await _students.GetByIdAsync(sid, ct) : null;
         var stop = h.Stop ?? (h.RouteStopId is int stopId ? await _trips.GetStopAsync(stopId, ct) : null);
-        var links = h.StudentId is int id ? await _students.GetLinkedGuardiansAsync(id, ct) : [];
+        var links = h.StudentId is int id && !hidden ? await _students.GetLinkedGuardiansAsync(id, ct) : [];
         var guardian = h.GuardianId is int gid ? links.FirstOrDefault(l => l.GuardianId == gid) : null;
         var expected = h.State == HandoverState.AwaitingFace
             ? links.Where(l => l.IsAuthorizedForPickup && l.Guardian?.Status == RecordStatus.Active)
@@ -482,7 +484,7 @@ public class TripHandoverService : ITripHandoverService
             _ => h.RejectMessage
         };
         return new TripHandoverDto(h.TripHandoverId, h.BusTripId, h.State, h.EventType, h.RequiresGuardianFace,
-            h.StudentId, student?.FullName, student?.Grade, h.MaskedCardUid, h.RouteStopId, stop?.Name,
+            hidden ? null : h.StudentId, student?.FullName, student?.Grade, h.MaskedCardUid, h.RouteStopId, stop?.Name,
             h.RejectCode, message, h.GuardianId, guardian?.Guardian?.FullName, guardian?.Relationship, h.MatchScore,
             h.ReceivedAt, h.ClientRecordedAt, h.JourneyEvent?.Timestamp, h.ExpiresAt,
             Math.Max(0, _faceOptions.MaxLiveAttempts - h.FaceAttempts), expected, h.SubmittedOffline);
