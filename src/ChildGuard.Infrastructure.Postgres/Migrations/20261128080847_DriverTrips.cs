@@ -37,7 +37,7 @@ namespace ChildGuard.Infrastructure.Postgres.Migrations
                 table: "RouteStops",
                 type: "integer",
                 nullable: false,
-                defaultValue: 0);
+                defaultValue: 1);
 
             migrationBuilder.AddColumn<int>(
                 name: "BusTripId",
