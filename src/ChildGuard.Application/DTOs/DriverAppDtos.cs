@@ -10,4 +10,6 @@ public record DriverLoginRequest(string EmployeeCode, string Password, string De
 /// <summary>DeviceSecret is returned only on activation; the app keeps it in secure storage.</summary>
 public record DriverAuthResultDto(string Token, DateTime ExpiresAt, int DriverId, string FullName, int DeviceId, string? DeviceSecret);
 
+public record DriverAccessDto(int DriverId, bool LoginEnabled, bool Activated, DateTime? LockedUntil, List<DriverDeviceDto> Devices);
+
 public record DriverDeviceDto(int DeviceId, string? Label, DateTime CreatedAt, DateTime LastUsedAt, DateTime? RevokedAt);

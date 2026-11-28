@@ -101,6 +101,15 @@ public class DriverAuthService : IDriverAuthService
             .Select(d => new DriverDeviceDto(d.DriverDeviceId, d.Label, d.CreatedAt, d.LastUsedAt, d.RevokedAt)).ToList());
     }
 
+    public async Task<Result<DriverAccessDto>> GetAccessAsync(int driverId, CancellationToken ct = default)
+    {
+        var driver = await _repo.GetDriverAsync(driverId, ct);
+        if (driver is null) return Result<DriverAccessDto>.Failure("Driver not found.");
+        var devices = (await ListDevicesAsync(driverId, ct)).Value!;
+        return Result<DriverAccessDto>.Success(new DriverAccessDto(driverId, driver.LoginEnabled, driver.PasswordHash is not null,
+            driver.LockedUntil > Now ? driver.LockedUntil : null, devices));
+    }
+
     public async Task<Result> RevokeDeviceAsync(int driverId, int deviceId, CancellationToken ct = default)
     {
         var device = await _repo.GetDeviceAsync(deviceId, ct);

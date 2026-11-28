@@ -1,0 +1,85 @@
+@model ChildGuard.AdminWeb.Controllers.BusTripsController.TripDetailDto
+@{
+    var a = Model.Trip;
+    var t = a.Trip;
+    string Label(JourneyEventType? e) => e switch
+    {
+        JourneyEventType.BusBoarding => "Bus boarding",
+        JourneyEventType.SchoolArrival => "School arrival",
+        JourneyEventType.SchoolDeparture => "School departure",
+        JourneyEventType.BusDropoff => "Bus drop-off",
+        _ => "—"
+    };
+}
+
+<div class="cg-page-head">
+    <div class="cg-page-head__text">
+        <nav class="cg-breadcrumb" style="margin-bottom:6px">
+            <a href="/BusTrips?date=@t.ServiceDate.ToString("yyyy-MM-dd")">@await Html.PartialAsync("_Icon", "arrow-left") Back to bus trips</a>
+        </nav>
+        <h1 class="cg-page-head__title">Bus @t.BusNumber · @t.ServiceDate.ToString("d MMM yyyy")</h1>
+        <p class="cg-page-head__sub cg-row cg-row--wrap" style="gap:8px">
+            @await Html.PartialAsync("_TripUi", ("direction", (object)t.Direction))
+            <span>· @t.RouteName · @a.DriverName</span>
+            @await Html.PartialAsync("_TripUi", ("trip", (object)t.State))
+        </p>
+    </div>
+</div>
+
+@foreach (var d in t.Discrepancies)
+{
+    <div class="cg-alert @(d.ResolvedAt is null ? "cg-alert--danger" : "cg-alert--info")" role="status" data-discrepancy="@d.DiscrepancyId">
+        <span class="cg-alert__icon">@await Html.PartialAsync("_Icon", d.ResolvedAt is null ? "alert-octagon" : "check-circle")</span>
+        <div class="cg-alert__body">
+            @if (d.ResolvedAt is null)
+            {
+                <strong>@d.StudentName</strong><text> was still recorded on the bus when the trip ended.</text>
+                <form class="cg-row" style="gap:6px;margin-top:8px" action="/BusTrips/Resolve/@d.DiscrepancyId?tripId=@t.TripId" method="post">
+                    @Html.AntiForgeryToken()
+                    <input class="cg-input" name="resolution" maxlength="500" minlength="5" required placeholder="How was the student's safety confirmed?" aria-label="Resolution for @d.StudentName" />
+                    <button class="cg-btn cg-btn--primary cg-btn--sm" type="submit">Resolve</button>
+                </form>
+            }
+            else
+            {
+                <strong>@d.StudentName</strong><text>: resolved @d.ResolvedAt.Value.ToSchoolTime().ToString("d MMM, HH:mm") — @d.Resolution</text>
+            }
+        </div>
+    </div>
+}
+
+<section class="cg-card">
+    <div class="cg-card__head"><h2 class="cg-card__title">Every scan on this trip</h2></div>
+    @if (Model.Handovers.Count == 0)
+    {
+        @await Html.PartialAsync("_EmptyState", ("scan", "No scans yet", "Scans appear here as the driver taps student cards.", (string?)null, (string?)null))
+    }
+    else
+    {
+        <div class="cg-table-wrap">
+            <table class="cg-table" data-handovers>
+                <thead><tr><th>Time</th><th>Student</th><th>Card</th><th>Stop</th><th>Checkpoint</th><th>Guardian</th><th>Result</th></tr></thead>
+                <tbody>
+                @foreach (var h in Model.Handovers)
+                {
+                    <tr data-handover="@h.HandoverId">
+                        <td class="cg-mono">@((h.EventTime ?? h.ReceivedAt).ToSchoolTime().ToString("HH:mm:ss"))@(h.SubmittedOffline ? " (offline)" : "")</td>
+                        <td>@(h.StudentName ?? "—")</td>
+                        <td class="cg-mono">@h.MaskedCardUid</td>
+                        <td>@(h.StopName ?? "—")</td>
+                        <td>@Label(h.EventType)@(h.RequiresGuardianFace ? "" : (h.EventType is null ? "" : " · card only"))</td>
+                        <td>@(h.GuardianName is null ? "—" : $"{h.GuardianName}{(h.GuardianRelationship is null ? "" : $" ({h.GuardianRelationship})")}")</td>
+                        <td>
+                            @await Html.PartialAsync("_TripUi", ("handover", (object)h.State))
+                            @if (h.State is HandoverState.Rejected or HandoverState.Expired && h.Message is not null)
+                            {
+                                <div class="cg-text-sm" data-reject-code="@h.RejectCode">@h.Message</div>
+                            }
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>

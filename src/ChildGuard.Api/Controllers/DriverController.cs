@@ -165,6 +165,13 @@ public class TransportOpsController : ControllerBase
         return result.Succeeded ? Ok(result.Value) : BadRequest(new { message = result.Error });
     }
 
+    [HttpGet("drivers/{driverId:int}/access")]
+    public async Task<IActionResult> Access(int driverId, CancellationToken ct)
+    {
+        var result = await _auth.GetAccessAsync(driverId, ct);
+        return result.Succeeded ? Ok(result.Value) : NotFound(new { message = result.Error });
+    }
+
     [HttpGet("drivers/{driverId:int}/devices")]
     public async Task<IActionResult> Devices(int driverId, CancellationToken ct)
     {
