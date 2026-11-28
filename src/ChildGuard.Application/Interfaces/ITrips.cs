@@ -46,6 +46,9 @@ public interface ITripRepository
     Task<TripDiscrepancy?> GetDiscrepancyAsync(int discrepancyId, CancellationToken ct = default);
     Task<List<TripDiscrepancy>> ListUnresolvedDiscrepanciesAsync(CancellationToken ct = default);
 
+    /// <summary>Every bus with its driver and route (fleet dashboard).</summary>
+    Task<List<Bus>> GetAllBusesAsync(CancellationToken ct = default);
+
     // ---- parent tracking
     /// <summary>A bus with its driver, route and route stops.</summary>
     Task<Bus?> GetBusAsync(int busId, CancellationToken ct = default);
@@ -57,6 +60,12 @@ public interface ITripRepository
 
     /// <summary>Throws <see cref="ConcurrencyConflictException"/> when a version token or unique key refused the write.</summary>
     Task SaveChangesAsync(CancellationToken ct = default);
+}
+
+/// <summary>The admin live fleet view: buses, open trips, trusted GPS positions, on-board counts and open emergencies.</summary>
+public interface IFleetDashboardService
+{
+    Task<FleetDashboardDto> GetAsync(CancellationToken ct = default);
 }
 
 /// <summary>

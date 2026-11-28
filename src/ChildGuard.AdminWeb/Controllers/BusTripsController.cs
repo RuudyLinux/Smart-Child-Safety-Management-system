@@ -62,6 +62,27 @@ public class BusTripsController : BaseAdminController
         return tripId is int t ? RedirectToAction(nameof(Trip), new { id = t }) : RedirectToAction(nameof(Index));
     }
 
+    // ---- live fleet
+
+    public async Task<IActionResult> Fleet(CancellationToken ct)
+    {
+        SetPage("Live fleet", "Transport");
+        var r = await Api.GetAsync<FleetDashboardDto>("/api/transport-ops/fleet", ct);
+        if (!r.Succeeded) ViewBag.LoadError = r.Error;
+        ViewBag.TileUrl = HttpContext.RequestServices.GetRequiredService<IConfiguration>()["Map:TileUrl"]
+                          ?? "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
+        return View(r.Value);
+    }
+
+    /// <summary>Feeds fleet.js every 15 s. Never cached.</summary>
+    [HttpGet]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    public async Task<IActionResult> FleetData(CancellationToken ct)
+    {
+        var r = await Api.GetAsync<FleetDashboardDto>("/api/transport-ops/fleet", ct);
+        return r.Succeeded && r.Value is not null ? Json(r.Value) : StatusCode(r.StatusCode == 0 ? 503 : r.StatusCode, new { message = r.Error });
+    }
+
     // ---- emergencies
 
     public async Task<IActionResult> Emergencies(CancellationToken ct)

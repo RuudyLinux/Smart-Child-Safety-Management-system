@@ -154,6 +154,8 @@ export async function startStack(): Promise<StackState> {
   const web = start('adminweb', 'dotnet', [webDll, '--urls', URLS.web], path.join(ROOT, 'src', 'ChildGuard.AdminWeb'), {
     ASPNETCORE_ENVIRONMENT: 'Development',
     Api__BaseUrl: URLS.api,
+    // Map tiles from a local image: the suite never depends on the internet (errorWatch fails on broken assets).
+    Map__TileUrl: '/lib/leaflet/images/layers.png?z={z}&x={x}&y={y}',
   });
   track(web);
   await waitFor(`${URLS.web}/Account/Login`, 120_000, web, (web as any).logFile);
