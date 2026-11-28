@@ -31,6 +31,12 @@ class FakeDriverApi implements DriverApi {
     return _next<FaceAttempt>(liveAnswers);
   }
 
+  /// What `me()` returns; set it before loading the dashboard.
+  DriverHome? meAnswer;
+
+  @override
+  Future<DriverHome> me() async => meAnswer!;
+
   final List<(int, int)> locationUploads = [];
 
   @override
