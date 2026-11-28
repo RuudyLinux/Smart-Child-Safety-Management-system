@@ -84,6 +84,14 @@ void main() {
       expect(tag.isDevelopmentScan, isTrue);
     });
 
+    test('web offers the USB reader (and no phone NFC); phones offer USB first, then NFC', () {
+      final usb = MockRfidReader();
+      final nfc = MockRfidReader();
+      expect(RfidReaderFactory.forPlatform(usb: usb, nfc: nfc, web: true).readers.take(1), [usb]);
+      expect(RfidReaderFactory.forPlatform(usb: usb, nfc: nfc, web: true).readers, isNot(contains(nfc)));
+      expect(RfidReaderFactory.forPlatform(usb: usb, nfc: nfc, web: false).readers.take(2), [usb, nfc]);
+    });
+
     test('scan ids are unique per tap', () {
       expect(newScanId(), isNot(newScanId()));
       expect(newScanId().length, 32);

@@ -1,5 +1,4 @@
-import 'dart:io' show Platform;
-
+import 'package:flutter/foundation.dart' show TargetPlatform, defaultTargetPlatform, kIsWeb;
 import 'package:flutter/material.dart' show Color;
 import 'package:geolocator/geolocator.dart';
 
@@ -24,7 +23,7 @@ class GeolocatorLocationSource implements LocationSource {
   }
 
   LocationSettings _settings() {
-    if (Platform.isAndroid) {
+    if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
       return AndroidSettings(
         accuracy: LocationAccuracy.high,
         distanceFilter: 0,
@@ -39,7 +38,7 @@ class GeolocatorLocationSource implements LocationSource {
         ),
       );
     }
-    if (Platform.isIOS) {
+    if (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS) {
       return AppleSettings(
         accuracy: LocationAccuracy.best,
         activityType: ActivityType.automotiveNavigation,
@@ -84,6 +83,8 @@ class GeolocatorLocationSource implements LocationSource {
 
   @override
   Future<void> openSettings() async {
+    // A browser has no app settings page: the site permission is changed from the address bar.
+    if (kIsWeb) return;
     await Geolocator.openAppSettings();
   }
 }
