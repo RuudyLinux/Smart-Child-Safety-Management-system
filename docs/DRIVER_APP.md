@@ -171,6 +171,42 @@ contributors". The public servers have a fair-use policy that does not allow hea
 the app at the school's own tile server or a commercial OSM provider with
 `--dart-define=MAP_TILE_URL=https://.../{z}/{x}/{y}.png`.
 
+## 5c. Emergency / SOS
+
+Driver app → dashboard → **Emergency / SOS**. The screen starts with "If anyone is in danger, call 112 now" and a
+*Call 112* button that opens the phone dialer. The driver then chooses one of:
+
+- Medical
+- Accident
+- Vehicle breakdown
+- Student safety
+- Security
+- Other (a description is required)
+
+The driver can add details and confirms before anything is sent.
+
+`POST /api/driver/emergencies` stores the report first. It records the type, description, driver, bus, the open trip
+if there is one, and the position: the phone's own fix if it is under 2 minutes old or can be taken within 8 s,
+otherwise the trip's last good GPS fix (labelled as such). The phone's `clientReportId` makes a resend return the
+same report. After storing it, the server:
+
+- emails every active administrator immediately, with driver and phone, bus, trip, position as an OpenStreetMap link,
+  and the description; sent and failed counts are kept on the report
+- sends a calm Transport notification to guardians of students the records show **on the bus**: "…the school has
+  been alerted and will contact you". The driver's description is never sent to parents.
+
+On the phone, an unsent report shows **NOT SENT YET**. It is retried every 10 s with the same id until the server
+confirms, and the app only says *Sent* after that. It then polls the status (Acknowledged / Resolved).
+
+Admin web:
+
+- A red banner on every page while any emergency is unacknowledged (polled every 20 s).
+- **Bus Trips → Emergencies**: driver phone (tap to call), bus, trip, position, description, alert counts;
+  *Acknowledge* records who and when; *Resolve* needs a written note. Every step is audited.
+
+Admin email needs a configured email provider (`Email` section); without one, emails are logged and counted as sent
+by the logging sender.
+
 ## 6. Offline
 
 The server accepts `offline: true` scans with the phone's capture time (`clientRecordedAt`). It allows ±2 minutes
@@ -200,6 +236,8 @@ All driver endpoints require role `Driver` (`DriverOnly`). Another driver's trip
 | POST | `/api/driver/handovers/{id}/live-verify` | `{challengeToken, frames[{imageBase64,tMs}]}` → `{handover, face}` |
 | POST | `/api/driver/trips/{id}/locations` | `{points[{recordedAt, latitude, longitude, accuracy?, speed?, heading?, isMocked?}]}` (1-100) |
 | GET | `/api/driver/trips/{id}/location` | current GPS status and last good fix |
+| POST | `/api/driver/emergencies` | `{clientReportId, type, description?, latitude?, longitude?, accuracy?, locationRecordedAt?, reportedAt?, busId?}` |
+| GET | `/api/driver/emergencies/{id}` | status of the driver's own report |
 
 Admin endpoints (`AdminOnly`) under `/api/transport-ops`:
 
@@ -249,7 +287,6 @@ flutter build ipa --dart-define=API_BASE_URL=https://api.your-school.example
 
 These are later phases. The app labels them as unavailable and never fakes them:
 
-- the emergency/SOS screen
 - the fleet dashboard
 - the phone-side offline queue
 - trip reports
