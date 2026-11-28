@@ -138,6 +138,39 @@ position, No recent position, Not reaching the server, Permission needed or Loca
 Route stops have optional latitude and longitude (admin web → route → stop), used in the next phase for arrival
 estimates. All thresholds are in the `Location` configuration section. The phone never simulates a position.
 
+## 5b. Parent live tracking (guardian app)
+
+Guardian app → child → Transport → **Live bus** (`GET /api/me/students/{id}/bus-live`, guardian of that child only;
+anyone else gets 403). The screen shows:
+
+- the child's bus, registration, driver, route and stops (the child's pickup and drop-off stops highlighted)
+- the current or latest trip today
+- **only while that trip is open:** the bus position on an OpenStreetMap map, the GPS status and the time of the last
+  position
+
+Nothing about other students is shown. The screen refreshes every 15 s.
+
+**Arrival estimate:** shown only when GPS is Live, the child's stop has coordinates, and at least 2 good fixes exist in
+the last 5 minutes. It uses straight-line distance × 1.3 over the recent average speed, clamped to 10–50 km/h, and is
+labelled as an estimate. In the morning it targets the pickup stop until the child boards; in the afternoon, the
+drop-off stop while the child is on the bus. Otherwise the screen says why there is no estimate.
+
+**Notifications** (type `Transport`, in-app and push, only from data the server stored):
+
+| Notification | When | Who |
+|---|---|---|
+| trip started / ended | the driver starts or ends the trip | every guardian of a student assigned to the bus (once each) |
+| bus approaching | the bus's latest good fix is within 500 m of the child's target stop | that child's guardians, once per trip and stop |
+| GPS interrupted | an open trip has no good fix for 120 s (or none since it started), checked every 60 s | every guardian on the bus, once per interruption |
+
+The `TripAlerts` table keeps each alert to a single send. Settings live in the `ParentTracking` section; set
+`MonitorSeconds: 0` to switch off the GPS check.
+
+**Map tiles:** the default is `https://tile.openstreetmap.org/{z}/{x}/{y}.png` with the attribution "© OpenStreetMap
+contributors". The public servers have a fair-use policy that does not allow heavy app traffic. For production, point
+the app at the school's own tile server or a commercial OSM provider with
+`--dart-define=MAP_TILE_URL=https://.../{z}/{x}/{y}.png`.
+
 ## 6. Offline
 
 The server accepts `offline: true` scans with the phone's capture time (`clientRecordedAt`). It allows ±2 minutes
@@ -216,8 +249,6 @@ flutter build ipa --dart-define=API_BASE_URL=https://api.your-school.example
 
 These are later phases. The app labels them as unavailable and never fakes them:
 
-- parent live map (OpenStreetMap via `flutter_map`, chosen) and estimated arrival time
-- bus-approaching and trip-start/end parent notifications
 - the emergency/SOS screen
 - the fleet dashboard
 - the phone-side offline queue
