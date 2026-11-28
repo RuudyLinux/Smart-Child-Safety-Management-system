@@ -16,6 +16,7 @@
             <label class="cg-label" for="tripDate" style="margin:0">Date</label>
             <input class="cg-input" type="date" id="tripDate" name="date" value="@date.ToString("yyyy-MM-dd")" onchange="this.form.submit()" />
         </form>
+        <a class="cg-btn cg-btn--secondary" href="/BusTrips/Emergencies">@await Html.PartialAsync("_Icon", "alert-octagon") Emergencies</a>
         <a class="cg-btn cg-btn--secondary" href="/BusTrips/StopIssues">@await Html.PartialAsync("_Icon", "map-pin") Stop issues
             @if (stopIssues > 0) { <span class="cg-badge cg-badge--warning" data-stop-issue-count>@stopIssues</span> }
         </a>
