@@ -62,6 +62,66 @@ public class BusTripsController : BaseAdminController
         return tripId is int t ? RedirectToAction(nameof(Trip), new { id = t }) : RedirectToAction(nameof(Index));
     }
 
+    // ---- emergencies
+
+    public async Task<IActionResult> Emergencies(CancellationToken ct)
+    {
+        SetPage("Bus emergencies", "Transport");
+        var r = await Api.GetAsync<List<EmergencyDto>>("/api/transport-ops/emergencies", ct);
+        if (!r.Succeeded) ViewBag.LoadError = r.Error;
+        return View(r.Value ?? new());
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> AcknowledgeEmergency(int id, CancellationToken ct)
+    {
+        var r = await Api.PostAsync($"/api/transport-ops/emergencies/{id}/acknowledge", new { }, ct);
+        TempData[r.Succeeded ? "Success" : "Error"] = r.Succeeded ? "Emergency acknowledged. The driver's app shows that the school is handling it." : r.Error;
+        return Redirect($"/BusTrips/Emergencies#emergency-{id}");
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> ResolveEmergency(int id, string resolution, CancellationToken ct)
+    {
+        var r = await Api.PostAsync($"/api/transport-ops/emergencies/{id}/resolve", new ResolveEmergencyRequest(resolution ?? ""), ct);
+        TempData[r.Succeeded ? "Success" : "Error"] = r.Succeeded ? "Emergency resolved and recorded in the audit log." : r.Error;
+        return Redirect($"/BusTrips/Emergencies#emergency-{id}");
+    }
+
+    /// <summary>Feeds the red banner on every page (emergency-banner.js). Only unresolved emergencies; never cached.</summary>
+    [HttpGet]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    public async Task<IActionResult> EmergencyBanner(CancellationToken ct)
+    {
+        var r = await Api.GetAsync<List<EmergencyDto>>("/api/transport-ops/emergencies?unresolvedOnly=true", ct);
+        if (!r.Succeeded || r.Value is null) return StatusCode(r.StatusCode == 0 ? 503 : r.StatusCode, new { message = r.Error });
+        var open = r.Value.Where(e => e.Status == ChildGuard.Domain.Enums.EmergencyStatus.Open).ToList();
+        return Json(new
+        {
+            open = open.Count,
+            acknowledged = r.Value.Count - open.Count,
+            latest = open.Select(e => new
+            {
+                id = e.EmergencyId,
+                title = $"{EmergencyLabel(e.Type)} on bus {e.BusNumber}",
+                at = e.ReceivedAt.ToSchoolTime().ToString("HH:mm"),
+                driver = e.DriverName
+            }).Take(3)
+        });
+    }
+
+    public static string EmergencyLabel(ChildGuard.Domain.Enums.EmergencyType t) => t switch
+    {
+        ChildGuard.Domain.Enums.EmergencyType.Medical => "Medical emergency",
+        ChildGuard.Domain.Enums.EmergencyType.Accident => "Accident",
+        ChildGuard.Domain.Enums.EmergencyType.VehicleBreakdown => "Vehicle breakdown",
+        ChildGuard.Domain.Enums.EmergencyType.StudentSafety => "Student safety issue",
+        ChildGuard.Domain.Enums.EmergencyType.Security => "Security incident",
+        _ => "Other emergency"
+    };
+
     // ---- driver app access (shown on the driver's page)
 
     [HttpPost]
