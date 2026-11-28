@@ -79,6 +79,22 @@ public class DriverController : ControllerBase
         return FromResult(await _locations.IngestAsync(this.GetUserId(), tripId, request, ct));
     }
 
+    /// <summary>Emergency / SOS. Alerts every administrator at once; a resend with the same clientReportId returns the original.</summary>
+    [HttpPost("emergencies")]
+    [EnableRateLimiting(RateLimitPolicies.Emergency)]
+    public async Task<IActionResult> ReportEmergency(ReportEmergencyRequest request, [FromServices] IEmergencyService emergencies, CancellationToken ct)
+    {
+        var result = await emergencies.ReportAsync(this.GetUserId(), request, ct);
+        return result.Succeeded ? Ok(result.Value) : BadRequest(new { message = result.Error });
+    }
+
+    [HttpGet("emergencies/{emergencyId:int}")]
+    public async Task<IActionResult> Emergency(int emergencyId, [FromServices] IEmergencyService emergencies, CancellationToken ct)
+    {
+        var result = await emergencies.GetForDriverAsync(this.GetUserId(), emergencyId, ct);
+        return result.Succeeded ? Ok(result.Value) : NotFound(new { message = result.Error });
+    }
+
     [HttpGet("trips/{tripId:int}/location")]
     public async Task<IActionResult> Location(int tripId, CancellationToken ct) =>
         FromResult(await _locations.GetForDriverAsync(this.GetUserId(), tripId, ct));
@@ -220,6 +236,31 @@ public class TransportOpsController : ControllerBase
     {
         var result = await locations.GetAsync(tripId, ct);
         return result.Succeeded ? Ok(result.Value) : NotFound(new { message = result.Error });
+    }
+
+    [HttpGet("emergencies")]
+    public async Task<IActionResult> Emergencies([FromQuery] bool unresolvedOnly, [FromServices] IEmergencyService emergencies, CancellationToken ct) =>
+        Ok(await emergencies.ListAsync(unresolvedOnly, ct));
+
+    [HttpGet("emergencies/{emergencyId:int}")]
+    public async Task<IActionResult> EmergencyDetail(int emergencyId, [FromServices] IEmergencyService emergencies, CancellationToken ct)
+    {
+        var result = await emergencies.GetAsync(emergencyId, ct);
+        return result.Succeeded ? Ok(result.Value) : NotFound(new { message = result.Error });
+    }
+
+    [HttpPost("emergencies/{emergencyId:int}/acknowledge")]
+    public async Task<IActionResult> AcknowledgeEmergency(int emergencyId, [FromServices] IEmergencyService emergencies, CancellationToken ct)
+    {
+        var result = await emergencies.AcknowledgeAsync(emergencyId, this.GetUserId(), ct);
+        return result.Succeeded ? Ok(result.Value) : BadRequest(new { message = result.Error });
+    }
+
+    [HttpPost("emergencies/{emergencyId:int}/resolve")]
+    public async Task<IActionResult> ResolveEmergency(int emergencyId, ResolveEmergencyRequest request, [FromServices] IEmergencyService emergencies, CancellationToken ct)
+    {
+        var result = await emergencies.ResolveAsync(emergencyId, this.GetUserId(), request, ct);
+        return result.Succeeded ? Ok(result.Value) : BadRequest(new { message = result.Error });
     }
 
     [HttpGet("discrepancies")]
