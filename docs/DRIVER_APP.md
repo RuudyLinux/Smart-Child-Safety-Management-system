@@ -1,0 +1,186 @@
+# Bus trips and the ChildGuard Driver app
+
+This guide covers the bus handover workflow, the separate Flutter driver app (`apps/driver_app`), the RFID hardware it
+supports, how it uses the existing ArcFace guardian verification, configuration, builds, and what is not built yet.
+
+## 1. The rule
+
+A student gets on or off the bus at a home stop only when **both** checks pass on the server:
+
+1. **Student:** the RFID card is registered, `Active`, assigned to an active student, and that student's active bus
+   assignment is this bus.
+2. **Guardian:** a live face (head-turn challenge, passive anti-spoofing, replay block) matches a guardian who is
+   active and `IsAuthorizedForPickup` **for this student**.
+
+When both pass, the checkpoint is recorded automatically. No admin approves it. Configured **school stops** need the
+card only, because no guardian is there.
+
+| Trip direction | Stop kind | Checkpoint recorded | Guardian face | Also required |
+|---|---|---|---|---|
+| ToSchool (morning) | Regular (home) | Bus boarding | required | the stop is the student's `PickupStopId` |
+| ToSchool | School | School arrival (+ attendance) | not required | the student boarded on this trip |
+| FromSchool (afternoon) | School | School departure (+ attendance) | not required | the student is at school (journey state) |
+| FromSchool | Regular (home) | Bus drop-off | required | the stop is the student's `DropStopId`, and the student boarded at school on this trip |
+
+The server works out the checkpoint from the trip and the stop. The app never sends it. Every check is repeated
+under the student's journey lock, with fresh database reads, just before the checkpoint is written. So a card
+revoked, a trip paused or a student moved to another bus while the guardian is at the camera still blocks the
+handover. Guardians are notified only after the checkpoint is committed.
+
+The desk pickup flow (admin web, Verification page) is unchanged and still needs an administrator's approval.
+
+### Refusal codes (`TripHandoverDto.rejectCode`)
+
+`TRIP_NOT_ACTIVE`, `STOP_INVALID`, `CARD_UNKNOWN`, `CARD_REVOKED`, `CARD_UNASSIGNED`, `STUDENT_INACTIVE`, `WRONG_BUS`,
+`STOP_NOT_ASSIGNED`, `WRONG_STOP`, `NOT_ON_BUS`, `JOURNEY_STATE`, `ALREADY_RECORDED`, `OFFLINE_NOT_ALLOWED`,
+`CLOCK_INVALID`, `NO_GUARDIAN_FACE`, `FACE_FAILED`, `EXPIRED`. Each one comes with a plain-language `message`.
+
+### Fixed scanners
+
+`Transport:RequireDriverVerification` is `true` by default (fail-closed). With it on, `POST /api/rfid/scan` refuses
+`BusBoarding` and `BusDropoff` with a clear message and writes an `RfidBusScanBlocked` audit entry. School-gate
+`SchoolArrival` and `SchoolDeparture` scans work as before, and device keys and `ScanId` idempotency are unchanged.
+Set it to `false` only if the school does not use the driver app at all.
+
+## 2. Trips
+
+`(none) → Active ⇄ Paused → Completed`. Only the bus's assigned driver can start a trip, and only on a school day
+(`ISchoolScheduleProvider`). The route must have an active school stop. Each bus and each driver can have only one
+open (Active or Paused) trip, and unique database keys enforce this too. A paused trip refuses every scan.
+
+Ending a trip never records anyone as having left the bus. A student whose last checkpoint on the trip leaves them
+on board becomes a `TripDiscrepancy`. The school office resolves it on **Bus Trips** with a written reason, and the
+resolution is audited. It does not invent a checkpoint.
+
+## 3. Driver sign-in (device-bound)
+
+1. Admin web → Transportation → the driver → **Driver app** → *Issue activation code*. The code is single use, valid
+   24 h, shown once, and only its SHA-256 is stored. The driver needs an employee ID, which is their sign-in name.
+2. On the phone: *Activate* with employee ID, the code and a new password. The server returns a 256-bit device
+   secret once. The phone keeps it in the Keychain / Android Keystore, and the server stores only its hash.
+3. Later sign-ins need the employee ID, the password **and** that device secret. After 5 wrong attempts the account
+   locks for 15 minutes.
+4. Every request re-checks the token: the driver must be active, sign-in enabled, and the device (`did` claim) not
+   revoked. Revoking a phone or disabling sign-in ends access at once.
+
+Forgotten password: the office issues a new activation code, and activating again sets a new password.
+
+## 4. Guardian face (existing ArcFace pipeline)
+
+The driver path reuses `VerificationSessionService` through a driver-owned `VerificationSession` (`DriverId` and
+`TripHandoverId` are set, `CreatedByAdminId` is null). It keeps the same quality, detection, identity (ArcFace via
+`face-service`), authorisation and liveness layers, and the same thresholds. It also keeps the hashed single-use
+challenge tokens, the expiry, the attempt limit, the neutral-frame replay hash and the face audit log (actor `Driver`).
+There are three differences, all stricter:
+
+- There is no identify or gallery step: only the live burst.
+- A live-person check is always required, whatever `Verification:RequireLiveness` says.
+- A pass creates no `GuardianVerification` (that table is the desk's approval queue). The `TripHandover` records the
+  guardian, score and liveness result instead.
+
+Recommendation: set `FaceVerification:RequireHeadTurn=true` in production. It is currently `false` in
+`appsettings.json`, so challenges are "look straight" with passive anti-spoofing only. The setting is shared with the
+desk, so changing it is a school decision.
+
+No image is stored. Frames go from the phone camera straight to the API and on to the face service.
+
+## 5. RFID hardware
+
+| Reader | Frequency / protocol | Cards | Status in the app |
+|---|---|---|---|
+| Phone NFC (Android, iPhone XS or later) | 13.56 MHz, ISO 14443 A/B, ISO 15693 | MIFARE Classic / Ultralight / DESFire, NTAG 21x, ISO 15693 tags | **Implemented** (`NfcRfidReader`) |
+| Bluetooth reader (BLE / SPP) | either band, depending on the reader | 125 kHz EM4100 / HID Prox, or 13.56 MHz | integration point: implement `RfidReader` with the vendor SDK |
+| USB / OTG reader (Android) | keyboard-wedge or serial | depends on the reader | integration point |
+| Development reader | none: UID typed by hand | — | **Debug builds only.** Labelled on screen, never in release |
+
+- Phones cannot read **125 kHz** proximity cards. A school with EM4100 or HID Prox cards needs an external reader.
+- A card UID is an identifier, not proof: plain UIDs can be cloned. This is one reason a home handover also needs the
+  guardian's face. For new cards use **MIFARE DESFire EV2/EV3** with mutual authentication. Doing that needs the
+  vendor key-management SDK and a reader adapter that authenticates before returning the UID (integration point:
+  `RfidReader.readOnce`).
+- UIDs are sent as upper-case hex without separators, which is the format the RFID inventory stores.
+- Duplicate taps: each tap carries a `scanId`, and a resend returns the original result. A second tap while the
+  guardian step is open returns that same step. A tap after the checkpoint is recorded is refused as
+  `ALREADY_RECORDED`.
+
+## 6. Offline
+
+The server accepts `offline: true` scans with the phone's capture time (`clientRecordedAt`). It allows ±2 minutes
+against server time and the trip start, refuses a scan older than the student's latest checkpoint, and also records
+the server-received time. **Home pickup and drop-off are never accepted offline** (`OFFLINE_NOT_ALLOWED`), because
+the face check runs on the server. The phone-side offline queue (Pending sync / Synced / Failed) is **not in this
+version of the app**. Today the app sends every scan online and shows an error with *Try again* (same `scanId`)
+when there is no connection.
+
+## 7. API
+
+All driver endpoints require role `Driver` (`DriverOnly`). Another driver's trip or handover returns 404.
+
+| Method | Path | Purpose |
+|---|---|---|
+| POST | `/api/driver/auth/activate` | employee code + activation code + new password → token + device secret (once) |
+| POST | `/api/driver/auth/login` | employee code + password + device secret → token |
+| POST | `/api/driver/auth/change-password` | |
+| GET | `/api/driver/me` | driver, buses (route, ordered stops with kind, roster with stop issues), open trip |
+| POST | `/api/driver/trips` | `{direction: ToSchool\|FromSchool, busId?}` |
+| GET | `/api/driver/trips/{id}` | |
+| POST | `/api/driver/trips/{id}/pause` · `/resume` · `/end` | |
+| GET | `/api/driver/trips/{id}/handovers` | every attempt on the trip |
+| POST | `/api/driver/trips/{id}/scans` | `{cardUid, stopId, scanId, clientRecordedAt?, offline?}` → handover |
+| GET | `/api/driver/handovers/{id}` | |
+| POST | `/api/driver/handovers/{id}/challenge` | fresh head-turn challenge |
+| POST | `/api/driver/handovers/{id}/live-verify` | `{challengeToken, frames[{imageBase64,tMs}]}` → `{handover, face}` |
+
+Admin endpoints (`AdminOnly`) under `/api/transport-ops`:
+
+- `drivers/{id}/access`, `drivers/{id}/login {enabled}`, `drivers/{id}/activation-code`, `drivers/{id}/devices`,
+  `drivers/{id}/devices/{deviceId}/revoke`
+- `trips?date=`, `trips/{id}`, `discrepancies`, `discrepancies/{id}/resolve`
+- `stop-issues`
+
+Route stops have an additive `kind` (`Regular` | `School`) on the existing transportation endpoints.
+
+## 8. Admin web
+
+- **Transportation → route → stop → Stop type**: mark the school stop (RFID-only).
+- **Bus Trips**: trips per day, every scan and its result, discrepancies to resolve.
+- **Bus Trips → Stop issues**: students whose pickup or drop-off stop is missing, inactive, on another route or a
+  school stop. Fix these before trips run. Otherwise the driver is refused at the door with that same reason.
+- **Transportation → driver → Driver app**: activation code, sign-in switch, phones and revoke.
+
+## 9. Building the app
+
+Requirements: the Dart SDK range in `apps/driver_app/pubspec.yaml` (built and tested with Flutter 3.47.2).
+
+```
+cd apps/driver_app
+flutter pub get
+flutter analyze && flutter test
+# Android (minSdk 23)
+flutter build apk --release --dart-define=API_BASE_URL=https://api.your-school.example
+# iOS (on a Mac with Xcode)
+flutter build ipa --dart-define=API_BASE_URL=https://api.your-school.example
+```
+
+- Identity: Android `in.childguard.driver`, iOS `in.childguard.driver`, name "ChildGuard Driver". It is separate from
+  the guardian app.
+- Android permissions: INTERNET, CAMERA, NFC. NFC and camera hardware are marked not required.
+- iOS: `NSCameraUsageDescription`, `NFCReaderUsageDescription`, ISO 7816 select identifiers, and the
+  `Runner.entitlements` NFC Tag Reading capability. The Apple developer account must have *NFC Tag Reading* enabled
+  for the bundle id. iOS cannot be built on Windows.
+- Release signing (keystore / provisioning profile) is not in the repository. Add it as part of the school's own
+  release setup.
+- Without `API_BASE_URL`, the Android emulator uses `http://10.0.2.2:5275` and other targets use `localhost:5275`.
+
+## 10. Not built yet
+
+These are later phases. The app labels them as unavailable and never fakes them:
+
+- live GPS and background location
+- parent live map and estimated arrival time
+- bus-approaching and trip-start/end parent notifications
+- the emergency/SOS screen
+- the fleet dashboard
+- the phone-side offline queue
+- trip reports
+- Bluetooth/USB reader adapters and DESFire authentication, which need the actual reader model and its SDK
