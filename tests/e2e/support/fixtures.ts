@@ -71,6 +71,14 @@ export class Data {
     await ok(await this.api.patch(`/api/guardians/${guardianId}/credentials`, { data: { newPassword } }), 'set guardian password');
   }
 
+  /** Registers a guardian's face the only way it can be done: by the school office. */
+  async registerGuardianFace(guardianId: number) {
+    await ok(
+      await this.api.post(`/api/guardians/${guardianId}/face-registration`, { data: { imageBase64: Buffer.from('face').toString('base64') } }),
+      'register guardian face',
+    );
+  }
+
   async driver() { const b = { fullName: uid('Driver'), phone: '9876500000', licenseNumber: 'DL-' + Date.now() }; const r = await ok(await this.api.post('/api/transportation/drivers', { data: b }), 'driver'); return { ...b, id: r.driverId as number }; }
   async route() { const b = { routeName: uid('Route'), description: 'E2E route' }; const r = await ok(await this.api.post('/api/transportation/routes', { data: b }), 'route'); return { ...b, id: r.routeId as number }; }
   async bus(driverId?: number, routeId?: number) { const b = { busNumber: 'BUS-' + Math.random().toString(36).slice(2, 7).toUpperCase(), capacity: 40, driverId, routeId }; const r = await ok(await this.api.post('/api/transportation/buses', { data: b }), 'bus'); return { ...b, id: r.busId as number }; }

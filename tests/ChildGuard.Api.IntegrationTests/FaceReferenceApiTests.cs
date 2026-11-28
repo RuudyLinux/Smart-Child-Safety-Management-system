@@ -207,61 +207,59 @@ public class FaceReferenceApiTests : IClassFixture<ApiFactory>
     }
 }
 
-/// <summary>The guardian app's own routes: a guardian reaches only their own faces.</summary>
+/// <summary>The guardian app's own routes: a guardian reads only their own faces and changes none (the office does).</summary>
 public class GuardianOwnFaceReferenceApiTests : IClassFixture<ApiFactory>
 {
     private readonly ApiFactory _api;
     public GuardianOwnFaceReferenceApiTests(ApiFactory api) => _api = api;
 
+    private async Task<HttpResponseMessage> AddAsync(HttpClient admin, int guardianId, string? label = null)
+    {
+        _api.Face.NextDuplicateOf = null;
+        return await admin.PostAsJsonAsync($"/api/guardians/{guardianId}/face-references", new AddFaceReferenceRequest("aW1hZ2U=", label), Json.Options);
+    }
+
     [Fact]
-    public async Task AGuardian_AddsAndListsOnlyTheirOwnReferences()
+    public async Task AGuardian_ListsOnlyTheirOwnReferences()
     {
         var a = await _api.NewChildAsync(withFace: false);
         var b = await _api.NewChildAsync(withFace: false);
-        var guardianA = _api.GuardianClient(a.GuardianId);
-        var guardianB = _api.GuardianClient(b.GuardianId);
+        var admin = await _api.AdminClientAsync();
+        // Only the school office adds face photos.
+        (await AddAsync(admin, a.GuardianId)).EnsureSuccessStatusCode();
+        (await AddAsync(admin, a.GuardianId, "Home")).EnsureSuccessStatusCode();
 
-        (await guardianA.PostAsJsonAsync("/api/me/face-references", new AddFaceReferenceRequest("aW1hZ2U="), Json.Options)).EnsureSuccessStatusCode();
-        (await guardianA.PostAsJsonAsync("/api/me/face-references", new AddFaceReferenceRequest("aW1hZ2U=", "Home"), Json.Options)).EnsureSuccessStatusCode();
-
-        var mine = (await guardianA.GetFromJsonAsync<GuardianFaceReferencesDto>("/api/me/face-references", Json.Options))!;
-        var theirs = (await guardianB.GetFromJsonAsync<GuardianFaceReferencesDto>("/api/me/face-references", Json.Options))!;
+        var mine = (await _api.GuardianClient(a.GuardianId).GetFromJsonAsync<GuardianFaceReferencesDto>("/api/me/face-references", Json.Options))!;
+        var theirs = (await _api.GuardianClient(b.GuardianId).GetFromJsonAsync<GuardianFaceReferencesDto>("/api/me/face-references", Json.Options))!;
         Assert.Equal(2, mine.References.Count);
         Assert.Empty(theirs.References);
     }
 
     [Fact]
-    public async Task AGuardian_CannotRemoveAnotherGuardiansReference()
+    public async Task AGuardian_CannotRemoveReferences()
     {
         var a = await _api.NewChildAsync(withFace: false);
         var b = await _api.NewChildAsync(withFace: false);
-        var guardianA = _api.GuardianClient(a.GuardianId);
-        var guardianB = _api.GuardianClient(b.GuardianId);
-        foreach (var g in new[] { guardianA, guardianB })
-        {
-            await g.PostAsJsonAsync("/api/me/face-references", new AddFaceReferenceRequest("aW1hZ2U="), Json.Options);
-            await g.PostAsJsonAsync("/api/me/face-references", new AddFaceReferenceRequest("aW1hZ2U="), Json.Options);
-        }
+        var admin = await _api.AdminClientAsync();
+        // The first face photo becomes the primary face; the second is stored as a reference.
+        foreach (var g in new[] { a.GuardianId, a.GuardianId, b.GuardianId, b.GuardianId })
+            (await AddAsync(admin, g)).EnsureSuccessStatusCode();
         await using var db = _api.NewDb();
+        var own = await db.GuardianFaceReferences.SingleAsync(r => r.GuardianId == a.GuardianId);
         var theirs = await db.GuardianFaceReferences.SingleAsync(r => r.GuardianId == b.GuardianId);
 
-        var response = await guardianA.DeleteAsync($"/api/me/face-references/{theirs.Id}");
+        var guardianA = _api.GuardianClient(a.GuardianId);
+        Assert.Equal(HttpStatusCode.Forbidden, (await guardianA.DeleteAsync($"/api/me/face-references/{own.Id}")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await guardianA.DeleteAsync($"/api/me/face-references/{theirs.Id}")).StatusCode);
 
-        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         await using var after = _api.NewDb();
+        Assert.True((await after.GuardianFaceReferences.FindAsync(own.Id))!.IsActive);
         Assert.True((await after.GuardianFaceReferences.FindAsync(theirs.Id))!.IsActive);
     }
 
     [Fact]
-    public async Task Analyze_ReportsQuality_AndIsGuardianOnly()
+    public async Task Analyze_IsNotForAdminsOnTheGuardianRoute()
     {
-        var a = await _api.NewChildAsync(withFace: false);
-        var response = await _api.GuardianClient(a.GuardianId)
-            .PostAsJsonAsync("/api/me/face-references/analyze", new AnalyzeImageRequest("aW1hZ2U=", "registration"), Json.Options);
-
-        response.EnsureSuccessStatusCode();
-        Assert.True((await response.Content.ReadFromJsonAsync<ImageAnalysisResultDto>(Json.Options))!.Passed);
-
         var admin = await _api.AdminClientAsync();
         var asAdmin = await admin.PostAsJsonAsync("/api/me/face-references/analyze", new AnalyzeImageRequest("aW1hZ2U="), Json.Options);
         Assert.Contains(asAdmin.StatusCode, new[] { HttpStatusCode.Forbidden, HttpStatusCode.Unauthorized });
