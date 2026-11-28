@@ -10,6 +10,12 @@ abstract class DriverApi {
   Future<DriverAuthResult> activate(String employeeCode, String activationCode, String newPassword, String? deviceLabel);
   Future<DriverAuthResult> login(String employeeCode, String password, String deviceSecret);
   Future<DriverHome> me();
+
+  /// The driver's own record (read-only). Older servers answer 404.
+  Future<DriverProfile> profile();
+
+  /// Refused with the server's message when the current password is wrong.
+  Future<void> changePassword(String current, String next);
   Future<Trip> startTrip(TripDirection direction, {int? busId});
   Future<Trip> pauseTrip(int tripId);
   Future<Trip> resumeTrip(int tripId);
@@ -52,6 +58,14 @@ class HttpDriverApi implements DriverApi {
 
   @override
   Future<DriverHome> me() async => DriverHome.fromJson(_map(await client.get('/api/driver/me')));
+
+  @override
+  Future<DriverProfile> profile() async => DriverProfile.fromJson(_map(await client.get('/api/driver/profile')));
+
+  @override
+  Future<void> changePassword(String current, String next) async {
+    await client.post('/api/driver/auth/change-password', {'currentPassword': current, 'newPassword': next});
+  }
 
   @override
   Future<Trip> startTrip(TripDirection direction, {int? busId}) async => Trip.fromJson(_map(await client.post('/api/driver/trips', {

@@ -43,7 +43,9 @@ void main() {
       Trip(1, 12, 'Bus 12', 3, 'North route', TripDirection.toSchool, s, DateTime.now(), null, 0, const []);
 
   Future<AppState> pump(WidgetTester tester, TripState state) async {
-    final api = FakeDriverApi()..meAnswer = DriverHome(7, 'Ravi Shah', 'DRV-014', [bus], trip(state));
+    final api = FakeDriverApi()
+      ..meAnswer = DriverHome(7, 'Ravi Shah', 'DRV-014', [bus], trip(state))
+      ..profileAnswer = ApiException('Not found.', 404);
     final app = AppState(client: ApiClient(baseUrl: 'http://test'), api: api, store: _MemoryStore());
     await app.loadHome();
     await tester.pumpWidget(MultiProvider(
@@ -96,12 +98,4 @@ void main() {
     expect(find.widgetWithText(AppBar, 'My profile'), findsOneWidget);
   });
 
-  testWidgets('sign out is still reachable from the dashboard', (tester) async {
-    final app = await pump(tester, TripState.active);
-    await tester.tap(find.byTooltip('More'));
-    await settle(tester);
-    await tester.tap(find.text('Sign out'));
-    await settle(tester);
-    expect(app.status, AuthStatus.needsSignIn);
-  });
 }

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/api_client.dart';
+import '../../core/password_rule.dart';
 import '../../core/theme.dart';
 import '../../state/app_state.dart';
 import '../../widgets/cg.dart';
@@ -52,13 +53,6 @@ class _SignInScreenState extends State<SignInScreen> {
     }
   }
 
-  static String? _passwordRule(String? v) {
-    if (v == null || v.length < 8) return 'At least 8 characters.';
-    if (!RegExp('[A-Z]').hasMatch(v)) return 'Include an uppercase letter.';
-    if (!RegExp('[0-9]').hasMatch(v)) return 'Include a digit.';
-    return null;
-  }
-
   @override
   Widget build(BuildContext context) {
     final app = context.watch<AppState>();
@@ -89,7 +83,7 @@ class _SignInScreenState extends State<SignInScreen> {
           controller: _password,
           obscureText: true,
           decoration: InputDecoration(labelText: activating ? 'Choose a password' : 'Password', prefixIcon: const Icon(Icons.lock_outline)),
-          validator: activating ? _passwordRule : (v) => (v == null || v.isEmpty) ? 'Enter your password.' : null,
+          validator: activating ? passwordRule : (v) => (v == null || v.isEmpty) ? 'Enter your password.' : null,
         ),
         if (activating) ...[
           const SizedBox(height: CgSpace.sm),

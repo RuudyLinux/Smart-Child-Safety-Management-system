@@ -8,6 +8,7 @@ import '../../state/app_state.dart';
 import '../../widgets/cg.dart';
 import '../../widgets/ui.dart';
 import '../emergency/emergency_screen.dart';
+import '../profile/profile_screen.dart';
 import '../verify/verify_screen.dart';
 import 'gps_card.dart';
 
@@ -94,7 +95,7 @@ class HomeScreen extends StatelessWidget {
   }
 }
 
-/// Brand, refresh, the overflow menu and the driver's avatar (opens the profile).
+/// Brand, refresh and the driver's avatar (opens the profile, where sign-out lives).
 class _Header extends StatelessWidget {
   final String name;
   final String? employeeCode;
@@ -106,35 +107,19 @@ class _Header extends StatelessWidget {
     return Row(children: [
       const CgBrandLockup(markSize: 32, caption: 'Driver'),
       const Spacer(),
-      PopupMenuButton<String>(
-        tooltip: 'More',
-        onSelected: (v) => v == 'out' ? app.signOut() : app.loadHome(),
-        itemBuilder: (_) => const [
-          PopupMenuItem(value: 'refresh', child: Text('Refresh')),
-          PopupMenuItem(value: 'out', child: Text('Sign out')),
-        ],
-      ),
+      IconButton(tooltip: 'Refresh', onPressed: app.loadHome, icon: const Icon(Icons.refresh_rounded)),
       const SizedBox(width: 4),
       Tooltip(
         message: 'My profile',
         child: InkWell(
           key: const Key('open-profile'),
           customBorder: const CircleBorder(),
-          onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const _ProfilePlaceholder())),
+          onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ProfileScreen())),
           child: CgAvatar(name: name, size: 36),
         ),
       ),
     ]);
   }
-}
-
-/// Stand-in until the profile screen exists.
-class _ProfilePlaceholder extends StatelessWidget {
-  const _ProfilePlaceholder();
-
-  @override
-  Widget build(BuildContext context) =>
-      Scaffold(appBar: AppBar(title: const Text('My profile')), body: const SizedBox.shrink());
 }
 
 class _TripCard extends StatelessWidget {
