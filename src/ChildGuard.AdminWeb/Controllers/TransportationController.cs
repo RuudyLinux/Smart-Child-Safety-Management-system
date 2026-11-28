@@ -40,6 +40,7 @@ public class TransportationController : BaseAdminController
         var r = await Api.GetAsync<DriverDetailDto>($"/api/transportation/drivers/{id}", ct);
         if (!r.Succeeded) return NotFound();
         SetPage(r.Value!.Driver.FullName, "Transport");
+        ViewBag.Access = (await Api.GetAsync<DriverAccessDto>($"/api/transport-ops/drivers/{id}/access", ct)).Value;
         return View(r.Value);
     }
 

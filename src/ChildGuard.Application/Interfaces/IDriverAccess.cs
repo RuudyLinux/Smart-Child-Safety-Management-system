@@ -38,6 +38,8 @@ public interface IDriverAuthService
     Task<Result<DriverAuthResultDto>> LoginAsync(DriverLoginRequest request, CancellationToken ct = default);
     Task<Result> ChangePasswordAsync(int driverId, ChangePasswordRequest request, CancellationToken ct = default);
     Task<Result<List<DriverDeviceDto>>> ListDevicesAsync(int driverId, CancellationToken ct = default);
+    /// <summary>Sign-in switch, whether a phone was ever activated, any lockout, and the devices.</summary>
+    Task<Result<DriverAccessDto>> GetAccessAsync(int driverId, CancellationToken ct = default);
     Task<Result> RevokeDeviceAsync(int driverId, int deviceId, CancellationToken ct = default);
     /// <summary>True only when the driver is active, sign-in is enabled and the device belongs to them and is not revoked.</summary>
     Task<bool> IsSessionValidAsync(int driverId, int deviceId, CancellationToken ct = default);

@@ -1,0 +1,107 @@
+@model List<AdminTripDto>
+@{
+    var date = (DateOnly)ViewBag.Date;
+    var discrepancies = (List<TripDiscrepancyDto>)ViewBag.Discrepancies;
+    var stopIssues = (int)ViewBag.StopIssueCount;
+}
+
+<div class="cg-page-head">
+    <div class="cg-page-head__text">
+        <h1 class="cg-page-head__title">Bus Trips</h1>
+        <p class="cg-page-head__sub">Each boarding and drop-off at a home stop is authorised automatically when the student's RFID card and an authorised guardian's live face both pass. School stops need the card only.</p>
+    </div>
+    <div class="cg-page-head__actions">
+        <form method="get" class="cg-row" style="gap:8px">
+            <label class="cg-label" for="tripDate" style="margin:0">Date</label>
+            <input class="cg-input" type="date" id="tripDate" name="date" value="@date.ToString("yyyy-MM-dd")" onchange="this.form.submit()" />
+        </form>
+        <a class="cg-btn cg-btn--secondary" href="/BusTrips/StopIssues">@await Html.PartialAsync("_Icon", "map-pin") Stop issues
+            @if (stopIssues > 0) { <span class="cg-badge cg-badge--warning" data-stop-issue-count>@stopIssues</span> }
+        </a>
+    </div>
+</div>
+
+@if (ViewBag.LoadError is string loadError)
+{
+    <div class="cg-alert cg-alert--danger" role="alert">
+        <span class="cg-alert__icon">@await Html.PartialAsync("_Icon", "alert-circle")</span>
+        <div class="cg-alert__body">@loadError</div>
+    </div>
+}
+
+@if (stopIssues > 0)
+{
+    <div class="cg-alert cg-alert--warning" role="status">
+        <span class="cg-alert__icon">@await Html.PartialAsync("_Icon", "alert-triangle")</span>
+        <div class="cg-alert__body">
+            @stopIssues student@(stopIssues == 1 ? " has" : "s have") a missing or unusable pickup or drop-off stop. Drivers cannot hand them over at home until it is fixed.
+            <a href="/BusTrips/StopIssues">Review them</a>.
+        </div>
+    </div>
+}
+
+@if (discrepancies.Count > 0)
+{
+    <section class="cg-card" data-discrepancies>
+        <div class="cg-card__head">
+            <h2 class="cg-card__title">@await Html.PartialAsync("_Icon", "alert-octagon") Safety discrepancies to resolve</h2>
+        </div>
+        <div class="cg-card__body">
+            <p class="cg-hint">A trip ended while the records still showed these students on the bus. Nobody was marked as having left. Confirm where each student is, then record how.</p>
+            <div class="cg-table-wrap">
+                <table class="cg-table">
+                    <thead><tr><th>Student</th><th>Trip</th><th>Flagged</th><th>Resolution</th></tr></thead>
+                    <tbody>
+                    @foreach (var d in discrepancies)
+                    {
+                        <tr data-discrepancy="@d.DiscrepancyId">
+                            <td>@d.StudentName</td>
+                            <td><a href="/BusTrips/Trip/@d.TripId">Trip @d.TripId</a></td>
+                            <td class="cg-mono">@d.CreatedAt.ToSchoolTime().ToString("d MMM, HH:mm")</td>
+                            <td>
+                                <form class="cg-row" style="gap:6px" action="/BusTrips/Resolve/@d.DiscrepancyId" method="post">
+                                    @Html.AntiForgeryToken()
+                                    <input class="cg-input" name="resolution" maxlength="500" minlength="5" required placeholder="How was the student's safety confirmed?" aria-label="Resolution for @d.StudentName" />
+                                    <button class="cg-btn cg-btn--primary cg-btn--sm" type="submit">Resolve</button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+}
+
+<section class="cg-card">
+    <div class="cg-card__head"><h2 class="cg-card__title">Trips on @date.ToString("dddd d MMMM yyyy")</h2></div>
+    @if (Model.Count == 0)
+    {
+        @await Html.PartialAsync("_EmptyState", ("bus", "No trips on this date", "Trips appear here as soon as a driver starts one in the driver app.", (string?)null, (string?)null))
+    }
+    else
+    {
+        <div class="cg-table-wrap">
+            <table class="cg-table" data-trips>
+                <thead><tr><th>Bus</th><th>Direction</th><th>Driver</th><th>Started</th><th>Status</th><th>Authorised</th><th>Refused</th><th>On board at end</th></tr></thead>
+                <tbody>
+                @foreach (var a in Model)
+                {
+                    var t = a.Trip;
+                    <tr data-trip-row="@t.TripId">
+                        <td><a href="/BusTrips/Trip/@t.TripId">Bus @t.BusNumber</a><div class="cg-text-sm">@t.RouteName</div></td>
+                        <td>@await Html.PartialAsync("_TripUi", ("direction", (object)t.Direction))</td>
+                        <td>@a.DriverName</td>
+                        <td class="cg-mono">@t.StartedAt.ToSchoolTime().ToString("HH:mm")@(t.EndedAt is DateTime e ? $" – {e.ToSchoolTime():HH:mm}" : "")</td>
+                        <td>@await Html.PartialAsync("_TripUi", ("trip", (object)t.State))</td>
+                        <td>@a.Authorized</td>
+                        <td>@a.Rejected</td>
+                        <td>@(t.State == TripState.Completed ? t.OnboardAtEnd.ToString() : "—")</td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>

@@ -154,6 +154,22 @@ public class DriverAuthServiceTests
     }
 
     [Fact]
+    public async Task Access_ShowsSignInStateAndDevices()
+    {
+        var before = (await _service.GetAccessAsync(7)).Value!;
+        Assert.False(before.LoginEnabled);
+        Assert.False(before.Activated);
+        Assert.Empty(before.Devices);
+
+        var auth = await ActivateAsync();
+        var after = (await _service.GetAccessAsync(7)).Value!;
+        Assert.True(after.LoginEnabled);
+        Assert.True(after.Activated);
+        Assert.Equal(auth.DeviceId, Assert.Single(after.Devices).DeviceId);
+        Assert.False((await _service.GetAccessAsync(99)).Succeeded);
+    }
+
+    [Fact]
     public async Task ChangePassword_NeedsCurrentPassword()
     {
         await ActivateAsync();
