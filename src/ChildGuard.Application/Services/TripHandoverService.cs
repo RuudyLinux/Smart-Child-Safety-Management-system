@@ -83,7 +83,7 @@ public class TripHandoverService : ITripHandoverService
     {
         var uid = request.CardUid?.Trim() ?? "";
         var scanId = request.ScanId?.Trim() ?? "";
-        if (uid.Length == 0 || uid.Length > 64) return Result<TripHandoverDto>.Failure("Scan a card.");
+        if (uid.Length == 0 || uid.Length > 100) return Result<TripHandoverDto>.Failure("Scan a card.");
         if (scanId.Length == 0 || scanId.Length > 64) return Result<TripHandoverDto>.Failure("Each scan needs a scan id of up to 64 characters.");
 
         var trip = await _trips.GetTripAsync(tripId, ct);
@@ -96,7 +96,7 @@ public class TripHandoverService : ITripHandoverService
         var now = _clock.UtcNow;
         var h = new TripHandover
         {
-            BusTripId = trip.BusTripId, Trip = trip, MaskedCardUid = RfidMasking.Mask(uid), ScanId = scanId,
+            BusTripId = trip.BusTripId, Trip = trip, MaskedCardUid = MaskForStorage(uid), ScanId = scanId,
             ClientRecordedAt = request.ClientRecordedAt?.ToUniversalTime(), ReceivedAt = now, SubmittedOffline = request.Offline
         };
 
@@ -406,6 +406,13 @@ public class TripHandoverService : ITripHandoverService
         }
         if (trip.State != TripState.Active) return (null, "The trip is paused. Resume it to continue.");
         return (h, null);
+    }
+
+    /// <summary>The masked UID, at most 40 characters (the column size): leading stars dropped, last four kept.</summary>
+    private static string MaskForStorage(string uid)
+    {
+        var masked = RfidMasking.Mask(uid);
+        return masked.Length <= 40 ? masked : masked[^40..];
     }
 
     private static void Close(TripHandover h, HandoverState state, string code, string message, DateTime now)
