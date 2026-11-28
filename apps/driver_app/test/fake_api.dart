@@ -37,6 +37,26 @@ class FakeDriverApi implements DriverApi {
   @override
   Future<DriverHome> me() async => meAnswer!;
 
+  /// What `profile()` returns or throws.
+  Object? profileAnswer;
+
+  @override
+  Future<DriverProfile> profile() async {
+    final a = profileAnswer;
+    if (a is Exception) throw a;
+    return a as DriverProfile;
+  }
+
+  /// Null = accepted; an exception = refused.
+  Exception? changePasswordAnswer;
+  final List<(String, String)> passwordChanges = [];
+
+  @override
+  Future<void> changePassword(String current, String next) async {
+    passwordChanges.add((current, next));
+    if (changePasswordAnswer != null) throw changePasswordAnswer!;
+  }
+
   final List<(int, int)> locationUploads = [];
 
   @override
