@@ -7,6 +7,7 @@ import '../../state/app_state.dart';
 import '../../widgets/ui.dart';
 import '../verify/verify_screen.dart';
 import 'gps_card.dart';
+import '../emergency/emergency_screen.dart';
 
 /// Dashboard: the driver's bus and route, the trip controls, live counts and the student list.
 class HomeScreen extends StatelessWidget {
@@ -45,6 +46,14 @@ class HomeScreen extends StatelessWidget {
             if (bus != null) ...[
               _BusCard(bus: bus),
               const SizedBox(height: 12),
+              FilledButton.icon(
+                key: const Key('open-emergency'),
+                style: FilledButton.styleFrom(backgroundColor: CgColors.danger),
+                onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const EmergencyScreen())),
+                icon: const Icon(Icons.sos),
+                label: const Text('Emergency / SOS'),
+              ),
+              const SizedBox(height: 12),
               _TripCard(trip: trip, bus: bus),
               const SizedBox(height: 12),
               if (app.tracker != null) ...[const GpsCard(), const SizedBox(height: 12)],
@@ -55,7 +64,6 @@ class HomeScreen extends StatelessWidget {
               if (bus.roster.isEmpty) const Text('No students are assigned to this bus.', style: TextStyle(color: CgColors.textMuted)),
             ],
             const SizedBox(height: 24),
-            const StatusBanner.info('The emergency button is not part of this version of the app.'),
           ],
         ),
       ),

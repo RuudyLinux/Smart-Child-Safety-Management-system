@@ -68,6 +68,21 @@ class GeolocatorLocationSource implements LocationSource {
   Future<void> stop() async {}
 
   @override
+  Future<GpsFix?> currentFix() async {
+    try {
+      final p = await Geolocator.checkPermission();
+      if (p == LocationPermission.denied || p == LocationPermission.deniedForever) return null;
+      final pos = await Geolocator.getCurrentPosition(
+          locationSettings: const LocationSettings(accuracy: LocationAccuracy.high, timeLimit: Duration(seconds: 8)));
+      return GpsFix(
+          recordedAt: pos.timestamp.toUtc(), latitude: pos.latitude, longitude: pos.longitude,
+          accuracy: pos.accuracy > 0 ? pos.accuracy : null, isMocked: pos.isMocked);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  @override
   Future<void> openSettings() async {
     await Geolocator.openAppSettings();
   }

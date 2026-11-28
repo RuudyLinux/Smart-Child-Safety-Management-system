@@ -28,6 +28,9 @@ class FakeSource implements LocationSource {
   @override
   Future<void> openSettings() async {}
 
+  @override
+  Future<GpsFix?> currentFix() async => null;
+
   void emit(GpsFix f) => controller!.add(f);
 }
 

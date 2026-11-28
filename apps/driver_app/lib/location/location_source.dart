@@ -58,6 +58,9 @@ abstract class LocationSource {
 
   Future<void> stop();
 
+  /// One fresh fix now (for an emergency report), or null when permission or a fix is not available in time.
+  Future<GpsFix?> currentFix();
+
   /// Opens the phone's settings for this app (for a permanently denied permission).
   Future<void> openSettings();
 }
