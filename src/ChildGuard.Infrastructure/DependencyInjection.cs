@@ -50,6 +50,10 @@ public static class DependencyInjection
         services.AddScoped<IGuardianRepository, GuardianRepository>();
         services.AddScoped<IPasswordHasherService, PasswordHasherService>();
         services.AddScoped<IJwtTokenGenerator, JwtTokenGenerator>();
+        services.AddScoped<IDriverTokenIssuer, JwtTokenGenerator>();
+        services.AddScoped<IDriverAccessRepository, DriverAccessRepository>();
+        services.AddSingleton(config.GetSection("DriverAuth").Get<DriverAuthOptions>() ?? new DriverAuthOptions());
+        services.AddScoped<IDriverAuthService, DriverAuthService>();
         services.AddScoped<IPasswordResetNotifier, LoggingPasswordResetNotifier>();
         RegisterEmailSender(services, config, isDevelopment);
         services.AddSingleton(config.GetSection("Otp").Get<OtpOptions>() ?? new OtpOptions());
