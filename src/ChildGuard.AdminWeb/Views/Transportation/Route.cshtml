@@ -67,7 +67,7 @@
                     var s = active[i];
                     <tr data-stop-row="@s.RouteStopId">
                         <td class="cg-mono">@s.Sequence</td>
-                        <td data-stop-name>@s.Name
+                        <td><span data-stop-name>@s.Name</span>
                             @if (s.Kind == RouteStopKind.School) { <span class="cg-badge cg-badge--info" data-school-stop title="RFID-only stop on bus trips"><span class="cg-badge__dot"></span>School stop</span> }
                         </td>
                         <td class="cg-text-sm">@(s.Address ?? "—")</td>
