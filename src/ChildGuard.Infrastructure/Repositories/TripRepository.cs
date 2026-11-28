@@ -112,6 +112,9 @@ public class TripRepository : ITripRepository
     public Task<List<TripDiscrepancy>> ListUnresolvedDiscrepanciesAsync(CancellationToken ct = default) =>
         _db.TripDiscrepancies.Include(d => d.Student).Where(d => d.ResolvedAt == null).ToListAsync(ct);
 
+    public Task<List<Bus>> GetAllBusesAsync(CancellationToken ct = default) =>
+        _db.Buses.AsNoTracking().Include(b => b.Driver).Include(b => b.Route).ToListAsync(ct);
+
     public Task<Bus?> GetBusAsync(int busId, CancellationToken ct = default) =>
         _db.Buses.Include(b => b.Driver).Include(b => b.Route).ThenInclude(r => r!.Stops).FirstOrDefaultAsync(b => b.BusId == busId, ct);
 

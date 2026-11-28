@@ -66,6 +66,7 @@ public static class DependencyInjection
         services.AddHostedService<TripMonitorHostedService>();
         services.AddScoped<IEmergencyRepository, EmergencyRepository>();
         services.AddScoped<IEmergencyService, EmergencyService>();
+        services.AddScoped<IFleetDashboardService, FleetDashboardService>();
         services.AddScoped<IPasswordResetNotifier, LoggingPasswordResetNotifier>();
         RegisterEmailSender(services, config, isDevelopment);
         services.AddSingleton(config.GetSection("Otp").Get<OtpOptions>() ?? new OtpOptions());
