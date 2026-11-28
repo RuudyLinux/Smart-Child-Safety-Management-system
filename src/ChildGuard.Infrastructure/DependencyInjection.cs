@@ -54,6 +54,9 @@ public static class DependencyInjection
         services.AddScoped<IDriverAccessRepository, DriverAccessRepository>();
         services.AddSingleton(config.GetSection("DriverAuth").Get<DriverAuthOptions>() ?? new DriverAuthOptions());
         services.AddScoped<IDriverAuthService, DriverAuthService>();
+        services.AddScoped<ITripRepository, TripRepository>();
+        services.AddScoped<ITripService, TripService>();
+        services.AddScoped<ITripHandoverService, TripHandoverService>();
         services.AddScoped<IPasswordResetNotifier, LoggingPasswordResetNotifier>();
         RegisterEmailSender(services, config, isDevelopment);
         services.AddSingleton(config.GetSection("Otp").Get<OtpOptions>() ?? new OtpOptions());

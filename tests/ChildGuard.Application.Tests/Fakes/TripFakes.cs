@@ -62,6 +62,20 @@ internal sealed class FakeTripRepository : ITripRepository
     public Task<List<TripDiscrepancy>> GetDiscrepanciesAsync(int tripId, CancellationToken ct = default) =>
         Task.FromResult(Discrepancies.Where(d => d.BusTripId == tripId).ToList());
 
+    public List<RfidCard> Cards { get; } = new();
+
+    public Task<RfidCard?> GetCardByUidAsync(string cardUid, CancellationToken ct = default) =>
+        Task.FromResult(Cards.FirstOrDefault(c => string.Equals(c.CardUid, cardUid, StringComparison.OrdinalIgnoreCase)));
+
+    public Task<RfidCard?> GetCardAsync(int cardId, CancellationToken ct = default) =>
+        Task.FromResult(Cards.FirstOrDefault(c => c.RfidCardId == cardId));
+
+    public Task<TripState?> GetTripStateAsync(int tripId, CancellationToken ct = default) =>
+        Task.FromResult(Trips.FirstOrDefault(t => t.BusTripId == tripId)?.State);
+
+    public Task<(RfidCardStatus Status, int? StudentId)?> GetCardStateAsync(int cardId, CancellationToken ct = default) =>
+        Task.FromResult(Cards.FirstOrDefault(c => c.RfidCardId == cardId) is { } c ? ((RfidCardStatus, int?)?)(c.Status, c.StudentId) : null);
+
     public Task<RouteStop?> GetStopAsync(int stopId, CancellationToken ct = default) =>
         Task.FromResult(Stops.FirstOrDefault(s => s.RouteStopId == stopId));
 

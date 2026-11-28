@@ -25,6 +25,13 @@ public interface ITripRepository
     Task<List<TripDiscrepancy>> GetDiscrepanciesAsync(int tripId, CancellationToken ct = default);
 
     Task<RouteStop?> GetStopAsync(int stopId, CancellationToken ct = default);
+    /// <summary>The card with this UID, with its student.</summary>
+    Task<RfidCard?> GetCardByUidAsync(string cardUid, CancellationToken ct = default);
+    Task<RfidCard?> GetCardAsync(int cardId, CancellationToken ct = default);
+    /// <summary>The trip's state as stored right now (never a cached copy): the final re-check before a checkpoint.</summary>
+    Task<Domain.Enums.TripState?> GetTripStateAsync(int tripId, CancellationToken ct = default);
+    /// <summary>The card's status and student as stored right now (never a cached copy).</summary>
+    Task<(Domain.Enums.RfidCardStatus Status, int? StudentId)?> GetCardStateAsync(int cardId, CancellationToken ct = default);
     Task<TripHandover?> GetHandoverAsync(int handoverId, CancellationToken ct = default);
     Task<TripHandover?> GetHandoverByScanIdAsync(int tripId, string scanId, CancellationToken ct = default);
     Task<TripHandover?> GetAwaitingHandoverAsync(int tripId, int studentId, CancellationToken ct = default);
@@ -33,6 +40,20 @@ public interface ITripRepository
 
     /// <summary>Throws <see cref="ConcurrencyConflictException"/> when a version token or unique key refused the write.</summary>
     Task SaveChangesAsync(CancellationToken ct = default);
+}
+
+/// <summary>
+/// One student scan on a trip: RFID first, then (home stops only) a live authorised guardian face, then the server
+/// records the checkpoint automatically. The checkpoint is derived from the trip direction and the stop, never chosen
+/// by the client. Every attempt, accepted or refused, is kept.
+/// </summary>
+public interface ITripHandoverService
+{
+    Task<Result<TripHandoverDto>> ScanAsync(int driverId, int tripId, TripScanRequest request, CancellationToken ct = default);
+    Task<Result<LiveChallengeDto>> IssueChallengeAsync(int driverId, int handoverId, CancellationToken ct = default);
+    Task<Result<HandoverFaceResultDto>> LiveVerifyAsync(int driverId, int handoverId, LiveVerifyRequest request, CancellationToken ct = default);
+    Task<Result<TripHandoverDto>> GetAsync(int driverId, int handoverId, CancellationToken ct = default);
+    Task<Result<List<TripHandoverDto>>> ListAsync(int driverId, int tripId, CancellationToken ct = default);
 }
 
 /// <summary>Trip lifecycle for the driver app. Every call is scoped to the calling driver.</summary>
