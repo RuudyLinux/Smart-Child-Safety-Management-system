@@ -104,18 +104,27 @@ class _Header extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final app = context.read<AppState>();
+    void openProfile() => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ProfileScreen()));
     return Row(children: [
       const CgBrandLockup(markSize: 32, caption: 'Driver'),
       const Spacer(),
       IconButton(tooltip: 'Refresh', onPressed: app.loadHome, icon: const Icon(Icons.refresh_rounded)),
       const SizedBox(width: 4),
-      Tooltip(
-        message: 'My profile',
-        child: InkWell(
-          key: const Key('open-profile'),
-          customBorder: const CircleBorder(),
-          onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ProfileScreen())),
-          child: CgAvatar(name: name, size: 36),
+      // One accessible button: screen readers (and the web's semantics layer) get the label and the tap.
+      Semantics(
+        container: true,
+        button: true,
+        label: 'My profile',
+        onTap: openProfile,
+        excludeSemantics: true,
+        child: Tooltip(
+          message: 'My profile',
+          child: InkWell(
+            key: const Key('open-profile'),
+            customBorder: const CircleBorder(),
+            onTap: openProfile,
+            child: CgAvatar(name: name, size: 36),
+          ),
         ),
       ),
     ]);
@@ -171,7 +180,7 @@ class _TripCard extends StatelessWidget {
     final morning = t?.direction != TripDirection.fromSchool;
     return CgCard(
       title: 'Trip',
-      subtitle: '${bus.routeName == null ? 'No route' : 'Route ${bus.routeName}'} · ${bus.stops.length} stops',
+      subtitle: '${bus.routeName ?? 'No route'} · ${bus.stops.length} stops',
       trailing: StatusChip.trip(t?.state),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         if (t == null) ...[
@@ -296,8 +305,6 @@ class _Students extends StatelessWidget {
   static Widget _badge(RosterStudent s, bool morning) {
     if (s.onBus) return CgBadge.success('On bus', icon: Icons.event_seat_rounded);
     if ((morning ? s.pickupStopIssue : s.dropStopIssue) != null) return CgBadge.error('Stop issue', icon: Icons.error_outline_rounded);
-    return CgBadge.neutral(checkpointLabelOrDash(s.lastEventToday));
+    return s.lastEventToday == null ? CgBadge.neutral('Not scanned') : CgBadge.neutral(checkpointLabel(s.lastEventToday));
   }
 }
-
-String checkpointLabelOrDash(String? e) => e == null ? '—' : checkpointLabel(e);

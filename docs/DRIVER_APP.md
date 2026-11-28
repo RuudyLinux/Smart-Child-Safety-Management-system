@@ -84,6 +84,13 @@ desk, so changing it is a school decision.
 
 No image is stored. Frames go from the phone camera straight to the API and on to the face service.
 
+Guardian face photos (and guardian profile photos) are added only by the school office in admin web (Guardians → the
+guardian). The guardian app cannot register, add or remove them, and the guardian's own routes
+(`POST`/`DELETE /api/me/photo`, `POST /api/me/face-registration`, `POST /api/me/face-references[/analyze]`,
+`DELETE /api/me/face-references/{id}`) answer 403: "Photos and face photos are managed by the school office. Please
+ask the school office to update them." A guardian with no registered face therefore cannot pass a bus-door or desk
+face check until they visit the office.
+
 ## 5. RFID hardware
 
 | Reader | Frequency / protocol | Cards | Status in the app |
@@ -232,6 +239,23 @@ by the logging sender.
 - **Tile source:** the `Map:TileUrl` setting on AdminWeb, defaulting to the public OpenStreetMap servers. Use your
   own or a commercial OpenStreetMap tile provider for heavy use.
 
+## 5e. Driver profile
+
+Driver app → dashboard → the avatar (top right) → **My profile**. It shows:
+
+- name, employee ID and photo (initials when there is none)
+- assigned bus, registration and route, or "No bus assigned"
+- phone, email and address
+- driving licence number, category and expiry. The expiry is marked **Expired** once it has passed, and
+  **Expires soon** from 30 days before.
+- joining date and emergency contact
+- *Change password* (current password, then a new one with 8+ characters, an uppercase letter and a digit)
+- *Sign out*
+
+Nothing on this screen can be edited. The school office keeps the record in admin web (Transportation → the
+driver). If the API is older than the profile endpoint, the screen still shows the name and employee ID, says the
+other details could not be loaded, and offers *Try again*.
+
 ## 6. Offline
 
 The server accepts `offline: true` scans with the phone's capture time (`clientRecordedAt`). It allows ±2 minutes
@@ -251,6 +275,8 @@ All driver endpoints require role `Driver` (`DriverOnly`). Another driver's trip
 | POST | `/api/driver/auth/login` | employee code + password + device secret → token |
 | POST | `/api/driver/auth/change-password` | |
 | GET | `/api/driver/me` | driver, buses (route, ordered stops with kind, roster with stop issues), open trip |
+| GET | `/api/driver/profile` | the driver's own record, read-only (contact, address, licence, joining date, emergency contact, `hasPhoto`, buses); no sign-in data |
+| GET | `/api/driver/profile/photo` | the driver's own photo, or 404 when there is none |
 | POST | `/api/driver/trips` | `{direction: ToSchool\|FromSchool, busId?}` |
 | GET | `/api/driver/trips/{id}` | |
 | POST | `/api/driver/trips/{id}/pause` · `/resume` · `/end` | |

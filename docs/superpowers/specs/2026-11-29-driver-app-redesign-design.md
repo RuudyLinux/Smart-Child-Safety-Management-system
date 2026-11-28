@@ -1,6 +1,6 @@
 # Driver app redesign and driver profile
 
-Date: 2026-11-29. Status: awaiting approval.
+Date: 2026-11-29. Status: approved 2026-11-29.
 
 ## Intent
 
