@@ -242,6 +242,13 @@ public class TripHandoverService : ITripHandoverService
         return Result<List<TripHandoverDto>>.Success(list);
     }
 
+    public async Task<List<TripHandoverDto>> ListForTripAsync(int tripId, CancellationToken ct = default)
+    {
+        var list = new List<TripHandoverDto>();
+        foreach (var h in await _trips.ListHandoversAsync(tripId, ct)) list.Add(await ToDtoAsync(h, ct));
+        return list;
+    }
+
     // ------------------------------------------------------------------ commit
 
     /// <summary>Re-checks everything under the student's journey lock, then writes the checkpoint and the handover together.</summary>
