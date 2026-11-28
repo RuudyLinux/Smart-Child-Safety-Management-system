@@ -239,6 +239,74 @@ public class DriverTripApiTests : IClassFixture<DriverVerificationFactory>
     }
 
     [Fact]
+    public async Task Gps_FixesAreStoredChecked_AndVisibleToAdmins()
+    {
+        var w = await ArrangeAsync();
+        var (driver, _) = await SignInDriverAsync(w);
+        var trip = await Read<TripDto>(await driver.PostAsJsonAsync("/api/driver/trips", new StartTripRequest(TripDirection.ToSchool), Json.Options));
+        _api.Time.Advance(TimeSpan.FromMinutes(1));
+        var now = _api.Time.GetUtcNow().UtcDateTime;
+        var batch = new LocationBatchRequest([
+            new(now.AddSeconds(-20), 21.1702, 72.8311, 8, 6, 90),
+            new(now.AddSeconds(-10), 21.1707, 72.8311, 8, 6, 90),
+            new(now.AddSeconds(-5), 21.4000, 72.8311, 8, 6, 90),   // about 25 km in 5 s: suspicious
+            new(now, 21.1712, 72.8311, 300, 6, 90),               // low accuracy
+            new(now.AddMinutes(10), 21.17, 72.83, 8, 6, 90),       // future: refused
+        ]);
+
+        var r = await Read<LocationBatchResultDto>(await driver.PostAsJsonAsync($"/api/driver/trips/{trip.TripId}/locations", batch, Json.Options));
+        Assert.Equal(4, r.Accepted);
+        Assert.Equal(2, r.Flagged);
+        Assert.Equal(4, Assert.Single(r.Refused).Index);
+        Assert.Equal(TripGpsStatus.Live, r.Location.Status);
+        Assert.Equal(21.1707, r.Location.Last!.Latitude, 4);
+
+        // A resend changes nothing.
+        var again = await Read<LocationBatchResultDto>(await driver.PostAsJsonAsync($"/api/driver/trips/{trip.TripId}/locations", batch, Json.Options));
+        Assert.Equal(0, again.Accepted);
+        Assert.Equal(4, again.Duplicates);
+
+        var admin = await _api.AdminClientAsync();
+        var seen = await Read<TripLocationDto>(await admin.GetAsync($"/api/transport-ops/trips/{trip.TripId}/location"));
+        Assert.Equal(4, seen.TotalPoints);
+        Assert.Equal(1, seen.SuspiciousPoints);
+        Assert.Equal(1, seen.LowAccuracyPoints);
+
+        _api.Time.Advance(TimeSpan.FromMinutes(3));
+        Assert.Equal(TripGpsStatus.Stale, (await Read<TripLocationDto>(await driver.GetAsync($"/api/driver/trips/{trip.TripId}/location"))).Status);
+
+        // Not another driver's trip, not after the trip ended, never anonymously or as admin.
+        var other = await ArrangeAsync();
+        var (otherDriver, _) = await SignInDriverAsync(other);
+        Assert.Equal(HttpStatusCode.NotFound, (await otherDriver.PostAsJsonAsync($"/api/driver/trips/{trip.TripId}/locations", batch, Json.Options)).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await admin.PostAsJsonAsync($"/api/driver/trips/{trip.TripId}/locations", batch, Json.Options)).StatusCode);
+        await driver.PostAsync($"/api/driver/trips/{trip.TripId}/end", null);
+        Assert.Equal(HttpStatusCode.BadRequest, (await driver.PostAsJsonAsync($"/api/driver/trips/{trip.TripId}/locations",
+            new LocationBatchRequest([new(_api.Time.GetUtcNow().UtcDateTime, 21.17, 72.83, 8)]), Json.Options)).StatusCode);
+    }
+
+    [Fact]
+    public async Task StopCoordinates_RoundTrip_BothOrNeither()
+    {
+        var w = await ArrangeAsync();
+        var admin = await _api.AdminClientAsync();
+        int routeId;
+        await using (var db = _api.NewDb()) routeId = (await db.RouteStops.FirstAsync(s => s.RouteStopId == w.HomeStopId)).RouteId;
+
+        var ok = await admin.PutAsJsonAsync($"/api/transportation/routes/{routeId}/stops/{w.HomeStopId}",
+            new RouteStopRequest("Home stop", null, null, null, RouteStopKind.Regular, 21.1702, 72.8311), Json.Options);
+        Assert.True(ok.IsSuccessStatusCode, await ok.Content.ReadAsStringAsync());
+        var half = await admin.PutAsJsonAsync($"/api/transportation/routes/{routeId}/stops/{w.HomeStopId}",
+            new RouteStopRequest("Home stop", null, null, null, RouteStopKind.Regular, 21.1702, null), Json.Options);
+        Assert.Equal(HttpStatusCode.BadRequest, half.StatusCode);
+
+        await using var check = _api.NewDb();
+        var stop = await check.RouteStops.SingleAsync(s => s.RouteStopId == w.HomeStopId);
+        Assert.Equal(21.1702, stop.Latitude!.Value, 4);
+        Assert.Equal(72.8311, stop.Longitude!.Value, 4);
+    }
+
+    [Fact]
     public async Task SignIn_NeedsTheActivatedDevicesSecret()
     {
         var w = await ArrangeAsync();

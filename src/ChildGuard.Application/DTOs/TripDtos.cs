@@ -5,7 +5,7 @@ namespace ChildGuard.Application.DTOs;
 public record StartTripRequest(TripDirection Direction, int? BusId = null);
 
 public record TripStopDto(int StopId, int Sequence, string Name, string? Address, RouteStopKind Kind,
-    TimeOnly? PickupTime, TimeOnly? DropTime);
+    TimeOnly? PickupTime, TimeOnly? DropTime, double? Latitude = null, double? Longitude = null);
 
 /// <summary>
 /// One student on the bus as the driver sees it. StopIssue explains, in words, why the student cannot be handed over

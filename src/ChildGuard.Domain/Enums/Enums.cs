@@ -349,3 +349,25 @@ public enum TripDiscrepancyKind
     /// <summary>The trip ended while the records still showed the student on the bus.</summary>
     OnboardAtTripEnd = 1
 }
+
+/// <summary>How a stored GPS fix may be used. Only Ok fixes are the bus's position.</summary>
+public enum LocationFlag
+{
+    Ok = 1,
+    /// <summary>Accuracy worse than the configured limit.</summary>
+    LowAccuracy = 2,
+    /// <summary>Implies an impossible speed from the previous good fix (spoofing or a GPS glitch).</summary>
+    Suspicious = 3
+}
+
+/// <summary>Whether a trip's GPS can be trusted right now.</summary>
+public enum TripGpsStatus
+{
+    /// <summary>No good fix received yet.</summary>
+    NoData = 0,
+    Live = 1,
+    /// <summary>The last good fix is older than the stale limit.</summary>
+    Stale = 2,
+    /// <summary>The trip is completed.</summary>
+    Ended = 3
+}

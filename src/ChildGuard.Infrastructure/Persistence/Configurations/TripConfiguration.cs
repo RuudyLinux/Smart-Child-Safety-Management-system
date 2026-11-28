@@ -90,3 +90,17 @@ public class DriverActivationCodeConfiguration : IEntityTypeConfiguration<Driver
         b.HasOne(x => x.Driver).WithMany().HasForeignKey(x => x.DriverId).OnDelete(DeleteBehavior.Restrict);
     }
 }
+
+public class BusLocationPointConfiguration : IEntityTypeConfiguration<BusLocationPoint>
+{
+    public void Configure(EntityTypeBuilder<BusLocationPoint> b)
+    {
+        b.HasKey(x => x.BusLocationPointId);
+        // A resend of the same fix (lost response, retry) never makes a second row.
+        b.HasIndex(x => new { x.BusTripId, x.RecordedAt }).IsUnique();
+        b.HasIndex(x => new { x.BusTripId, x.Flag, x.RecordedAt });
+        b.HasIndex(x => new { x.BusId, x.RecordedAt });
+        b.HasOne(x => x.Trip).WithMany().HasForeignKey(x => x.BusTripId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne(x => x.Bus).WithMany().HasForeignKey(x => x.BusId).OnDelete(DeleteBehavior.Restrict);
+    }
+}

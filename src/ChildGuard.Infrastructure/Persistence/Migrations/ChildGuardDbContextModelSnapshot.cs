@@ -233,6 +233,56 @@ namespace ChildGuard.Infrastructure.Persistence.Migrations
                     b.ToTable("Buses");
                 });
 
+            modelBuilder.Entity("ChildGuard.Domain.Entities.BusLocationPoint", b =>
+                {
+                    b.Property<long>("BusLocationPointId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<long>("BusLocationPointId"));
+
+                    b.Property<double?>("AccuracyMeters")
+                        .HasColumnType("double");
+
+                    b.Property<int>("BusId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("BusTripId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Flag")
+                        .HasColumnType("int");
+
+                    b.Property<double?>("HeadingDegrees")
+                        .HasColumnType("double");
+
+                    b.Property<double>("Latitude")
+                        .HasColumnType("double");
+
+                    b.Property<double>("Longitude")
+                        .HasColumnType("double");
+
+                    b.Property<DateTime>("ReceivedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<DateTime>("RecordedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<double?>("SpeedMps")
+                        .HasColumnType("double");
+
+                    b.HasKey("BusLocationPointId");
+
+                    b.HasIndex("BusId", "RecordedAt");
+
+                    b.HasIndex("BusTripId", "RecordedAt")
+                        .IsUnique();
+
+                    b.HasIndex("BusTripId", "Flag", "RecordedAt");
+
+                    b.ToTable("BusLocationPoints");
+                });
+
             modelBuilder.Entity("ChildGuard.Domain.Entities.BusTrip", b =>
                 {
                     b.Property<int>("BusTripId")
@@ -1311,6 +1361,12 @@ namespace ChildGuard.Infrastructure.Persistence.Migrations
                     b.Property<int>("Kind")
                         .HasColumnType("int");
 
+                    b.Property<double?>("Latitude")
+                        .HasColumnType("double");
+
+                    b.Property<double?>("Longitude")
+                        .HasColumnType("double");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(100)
@@ -2080,6 +2136,25 @@ namespace ChildGuard.Infrastructure.Persistence.Migrations
                     b.Navigation("Driver");
 
                     b.Navigation("Route");
+                });
+
+            modelBuilder.Entity("ChildGuard.Domain.Entities.BusLocationPoint", b =>
+                {
+                    b.HasOne("ChildGuard.Domain.Entities.Bus", "Bus")
+                        .WithMany()
+                        .HasForeignKey("BusId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("ChildGuard.Domain.Entities.BusTrip", "Trip")
+                        .WithMany()
+                        .HasForeignKey("BusTripId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Bus");
+
+                    b.Navigation("Trip");
                 });
 
             modelBuilder.Entity("ChildGuard.Domain.Entities.BusTrip", b =>
