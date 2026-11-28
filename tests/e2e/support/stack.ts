@@ -140,6 +140,9 @@ export async function startStack(): Promise<StackState> {
     Email__Resend__ApiKey: '',
     Firebase__CredentialsPath: '',
     Rfid__DeviceApiKey: '',
+    // The specs set up journeys with scanner taps, bus checkpoints included. Production keeps the default (true):
+    // bus boarding and drop-off only through the driver app; that path is covered by the API integration tests.
+    Transport__RequireDriverVerification: 'false',
     // The suite signs in a handful of times per minute from one IP. Raised from 10 so
     // parallel files do not trip it; the limiter itself is covered by integration tests.
     RateLimiting__AuthPerMinute: '60',
