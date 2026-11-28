@@ -238,6 +238,10 @@ public class TransportOpsController : ControllerBase
         return result.Succeeded ? Ok(result.Value) : NotFound(new { message = result.Error });
     }
 
+    /// <summary>The live fleet: buses, open trips, trusted GPS positions, on-board counts and open emergencies.</summary>
+    [HttpGet("fleet")]
+    public async Task<IActionResult> Fleet([FromServices] IFleetDashboardService fleet, CancellationToken ct) => Ok(await fleet.GetAsync(ct));
+
     [HttpGet("emergencies")]
     public async Task<IActionResult> Emergencies([FromQuery] bool unresolvedOnly, [FromServices] IEmergencyService emergencies, CancellationToken ct) =>
         Ok(await emergencies.ListAsync(unresolvedOnly, ct));

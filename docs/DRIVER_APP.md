@@ -213,6 +213,25 @@ Admin web:
 Admin email needs a configured email provider (`Email` section); without one, emails are logged and counted as sent
 by the logging sender.
 
+## 5d. Live fleet (admin web)
+
+**Bus Trips → Live fleet** (`/BusTrips/Fleet`, API `GET /api/transport-ops/fleet`, admins only) refreshes every 15 s.
+
+- **Counters:**
+  - trips running (and paused)
+  - students on board
+  - GPS live
+  - GPS stale or missing
+  - open emergencies
+  - unresolved discrepancies
+- **Map:** OpenStreetMap through Leaflet 1.9.4, vendored in `wwwroot/lib/leaflet`. Each bus with a trusted position
+  is drawn as a marker coloured green (live), amber (stale) or red (open emergency). Only good GPS fixes are drawn.
+- **Table:** one row per bus in service, plus any bus that still has an open trip even if taken out of service.
+  Columns: driver and phone, route, trip (direction, state, start, waiting-for-face and refused scans), on board out
+  of assigned, GPS status, last position with age and speed, suspicious-fix count.
+- **Tile source:** the `Map:TileUrl` setting on AdminWeb, defaulting to the public OpenStreetMap servers. Use your
+  own or a commercial OpenStreetMap tile provider for heavy use.
+
 ## 6. Offline
 
 The server accepts `offline: true` scans with the phone's capture time (`clientRecordedAt`). It allows ±2 minutes
@@ -317,7 +336,6 @@ the browser's permission prompts.
 
 These are later phases. The app labels them as unavailable and never fakes them:
 
-- the fleet dashboard
 - the phone-side offline queue
 - trip reports
 - Bluetooth and serial-mode reader adapters and DESFire authentication, which need the actual reader model and its SDK
