@@ -60,12 +60,28 @@ public class DriverController : ControllerBase
 {
     private readonly ITripService _trips;
     private readonly ITripHandoverService _handovers;
+    private readonly ILocationService _locations;
 
-    public DriverController(ITripService trips, ITripHandoverService handovers)
+    public DriverController(ITripService trips, ITripHandoverService handovers, ILocationService locations)
     {
         _trips = trips;
         _handovers = handovers;
+        _locations = locations;
     }
+
+    /// <summary>A batch of real GPS fixes from the phone (1-100). Refused fixes come back by index with a reason.</summary>
+    [HttpPost("trips/{tripId:int}/locations")]
+    [EnableRateLimiting(RateLimitPolicies.Location)]
+    [RequestSizeLimit(64 * 1024)]
+    public async Task<IActionResult> Locations(int tripId, LocationBatchRequest request, [FromServices] IValidator<LocationBatchRequest> validator, CancellationToken ct)
+    {
+        await validator.ValidateAndThrowAsync(request, ct);
+        return FromResult(await _locations.IngestAsync(this.GetUserId(), tripId, request, ct));
+    }
+
+    [HttpGet("trips/{tripId:int}/location")]
+    public async Task<IActionResult> Location(int tripId, CancellationToken ct) =>
+        FromResult(await _locations.GetForDriverAsync(this.GetUserId(), tripId, ct));
 
     [HttpGet("me")]
     public async Task<IActionResult> Me(CancellationToken ct) => FromResult(await _trips.GetHomeAsync(this.GetUserId(), ct));
@@ -197,6 +213,13 @@ public class TransportOpsController : ControllerBase
         var result = await _admin.GetTripAsync(tripId, ct);
         if (!result.Succeeded) return NotFound(new { message = result.Error });
         return Ok(new { trip = result.Value, handovers = await _handovers.ListForTripAsync(tripId, ct) });
+    }
+
+    [HttpGet("trips/{tripId:int}/location")]
+    public async Task<IActionResult> TripLocation(int tripId, [FromServices] ILocationService locations, CancellationToken ct)
+    {
+        var result = await locations.GetAsync(tripId, ct);
+        return result.Succeeded ? Ok(result.Value) : NotFound(new { message = result.Error });
     }
 
     [HttpGet("discrepancies")]

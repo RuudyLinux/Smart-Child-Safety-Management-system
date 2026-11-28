@@ -234,6 +234,56 @@ namespace ChildGuard.Infrastructure.Postgres.Migrations
                     b.ToTable("Buses");
                 });
 
+            modelBuilder.Entity("ChildGuard.Domain.Entities.BusLocationPoint", b =>
+                {
+                    b.Property<long>("BusLocationPointId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("BusLocationPointId"));
+
+                    b.Property<double?>("AccuracyMeters")
+                        .HasColumnType("double precision");
+
+                    b.Property<int>("BusId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("BusTripId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Flag")
+                        .HasColumnType("integer");
+
+                    b.Property<double?>("HeadingDegrees")
+                        .HasColumnType("double precision");
+
+                    b.Property<double>("Latitude")
+                        .HasColumnType("double precision");
+
+                    b.Property<double>("Longitude")
+                        .HasColumnType("double precision");
+
+                    b.Property<DateTime>("ReceivedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("RecordedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<double?>("SpeedMps")
+                        .HasColumnType("double precision");
+
+                    b.HasKey("BusLocationPointId");
+
+                    b.HasIndex("BusId", "RecordedAt");
+
+                    b.HasIndex("BusTripId", "RecordedAt")
+                        .IsUnique();
+
+                    b.HasIndex("BusTripId", "Flag", "RecordedAt");
+
+                    b.ToTable("BusLocationPoints");
+                });
+
             modelBuilder.Entity("ChildGuard.Domain.Entities.BusTrip", b =>
                 {
                     b.Property<int>("BusTripId")
@@ -1312,6 +1362,12 @@ namespace ChildGuard.Infrastructure.Postgres.Migrations
                     b.Property<int>("Kind")
                         .HasColumnType("integer");
 
+                    b.Property<double?>("Latitude")
+                        .HasColumnType("double precision");
+
+                    b.Property<double?>("Longitude")
+                        .HasColumnType("double precision");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(100)
@@ -2081,6 +2137,25 @@ namespace ChildGuard.Infrastructure.Postgres.Migrations
                     b.Navigation("Driver");
 
                     b.Navigation("Route");
+                });
+
+            modelBuilder.Entity("ChildGuard.Domain.Entities.BusLocationPoint", b =>
+                {
+                    b.HasOne("ChildGuard.Domain.Entities.Bus", "Bus")
+                        .WithMany()
+                        .HasForeignKey("BusId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("ChildGuard.Domain.Entities.BusTrip", "Trip")
+                        .WithMany()
+                        .HasForeignKey("BusTripId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Bus");
+
+                    b.Navigation("Trip");
                 });
 
             modelBuilder.Entity("ChildGuard.Domain.Entities.BusTrip", b =>

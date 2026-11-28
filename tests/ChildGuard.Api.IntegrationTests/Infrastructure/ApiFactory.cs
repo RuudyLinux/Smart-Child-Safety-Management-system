@@ -101,6 +101,7 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         ["RateLimiting__RfidScanPerMinute"] = "100000",
         ["RateLimiting__FaceAnalyzePerMinute"] = "100000",
         ["RateLimiting__LiveVerifyPerMinute"] = "100000",
+        ["RateLimiting__LocationPerMinute"] = "100000",
         ["Verification__RequireLiveness"] = "false",
         // Most suites drive journeys through the fixed scanner endpoint, including bus checkpoints. The production
         // default (true: bus checkpoints only through the driver app) is covered by DriverTripApiTests' own factory.

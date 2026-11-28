@@ -152,7 +152,7 @@ public class TripService : ITripService
     private async Task<DriverBusDto> BusDtoAsync(Bus bus, CancellationToken ct)
     {
         var stops = (bus.Route?.Stops ?? []).Where(s => s.Status == RecordStatus.Active).OrderBy(s => s.Sequence)
-            .Select(s => new TripStopDto(s.RouteStopId, s.Sequence, s.Name, s.Address, s.Kind, s.PickupTime, s.DropTime)).ToList();
+            .Select(s => new TripStopDto(s.RouteStopId, s.Sequence, s.Name, s.Address, s.Kind, s.PickupTime, s.DropTime, s.Latitude, s.Longitude)).ToList();
         var roster = await _trips.GetBusRosterAsync(bus.BusId, ct);
         var latest = (await _trips.GetLatestEventsAsync(roster.Select(a => a.StudentId).ToList(), _clock.TodayStartUtc, ct))
             .ToDictionary(e => e.StudentId);

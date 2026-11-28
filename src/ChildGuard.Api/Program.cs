@@ -138,6 +138,8 @@ builder.Services.AddRateLimiter(options =>
     options.AddPolicy(RateLimitPolicies.FaceAnalyze, PerIdentityFixedWindow(limits.GetValue("FaceAnalyzePerMinute", 60), TimeSpan.FromMinutes(1)));
     // A live check is a heavy multi-frame analysis, so it is metered tighter than single-image checks.
     options.AddPolicy(RateLimitPolicies.LiveVerify, PerIdentityFixedWindow(limits.GetValue("LiveVerifyPerMinute", 20), TimeSpan.FromMinutes(1)));
+    // The app uploads a batch about every 30 s; this leaves room for catching up after a lost connection.
+    options.AddPolicy(RateLimitPolicies.Location, PerIdentityFixedWindow(limits.GetValue("LocationPerMinute", 30), TimeSpan.FromMinutes(1)));
 });
 
 builder.Services.AddCors(options =>

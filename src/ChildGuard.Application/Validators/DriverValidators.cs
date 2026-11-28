@@ -54,3 +54,11 @@ public class ResolveDiscrepancyRequestValidator : AbstractValidator<ResolveDiscr
         RuleFor(x => x.Resolution).NotEmpty().MaximumLength(500);
     }
 }
+
+public class LocationBatchRequestValidator : AbstractValidator<LocationBatchRequest>
+{
+    public LocationBatchRequestValidator()
+    {
+        RuleFor(x => x.Points).NotNull().Must(p => p is { Count: > 0 and <= 100 }).WithMessage("Send between 1 and 100 location fixes.");
+    }
+}

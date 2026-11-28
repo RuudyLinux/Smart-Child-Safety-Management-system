@@ -26,6 +26,38 @@
     </div>
 </div>
 
+@{
+    var gpsNow = ViewBag.Gps as TripLocationDto;
+}
+<section class="cg-card" data-trip-gps>
+    <div class="cg-card__head">
+        <h2 class="cg-card__title">@await Html.PartialAsync("_Icon", "map-pin") Bus location</h2>
+        @await Html.PartialAsync("_GpsUi", gpsNow)
+    </div>
+    <div class="cg-card__body">
+        @if (gpsNow?.Last is { } fix)
+        {
+            var inv = System.Globalization.CultureInfo.InvariantCulture;
+            <dl class="cg-deflist">
+                <dt>Last good fix</dt>
+                <dd class="cg-mono" data-gps-fix>@fix.Latitude.ToString("0.000000", inv), @fix.Longitude.ToString("0.000000", inv)
+                    · <a href="https://www.openstreetmap.org/?mlat=@fix.Latitude.ToString("0.000000", inv)&amp;mlon=@fix.Longitude.ToString("0.000000", inv)#map=17/@fix.Latitude.ToString("0.000000", inv)/@fix.Longitude.ToString("0.000000", inv)" target="_blank" rel="noopener">Open in OpenStreetMap</a></dd>
+                <dt>Recorded</dt><dd>@fix.RecordedAt.ToSchoolTime().ToString("HH:mm:ss")@(gpsNow.AgeSeconds is double ageS ? $" ({(ageS < 90 ? $"{ageS:0} s" : $"{ageS / 60:0} min")} ago)" : "")</dd>
+                <dt>Accuracy</dt><dd>@(fix.AccuracyMeters is double acc ? $"± {acc:0} m" : "—")</dd>
+                <dt>Speed</dt><dd>@(fix.SpeedMps is double sp ? $"{sp * 3.6:0} km/h" : "—")</dd>
+            </dl>
+        }
+        else
+        {
+            <p class="cg-hint">No usable GPS fix has been received for this trip.</p>
+        }
+        @if (gpsNow is not null)
+        {
+            <p class="cg-text-sm" data-gps-counts>@gpsNow.TotalPoints fixes received · @gpsNow.SuspiciousPoints suspicious (impossible jump) · @gpsNow.LowAccuracyPoints low accuracy. Only good fixes are shown as the bus position.</p>
+        }
+    </div>
+</section>
+
 @foreach (var d in t.Discrepancies)
 {
     <div class="cg-alert @(d.ResolvedAt is null ? "cg-alert--danger" : "cg-alert--info")" role="status" data-discrepancy="@d.DiscrepancyId">

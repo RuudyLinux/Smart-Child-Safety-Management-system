@@ -3,6 +3,7 @@
     var date = (DateOnly)ViewBag.Date;
     var discrepancies = (List<TripDiscrepancyDto>)ViewBag.Discrepancies;
     var stopIssues = (int)ViewBag.StopIssueCount;
+    var gps = (Dictionary<int, TripLocationDto>)ViewBag.Gps;
 }
 
 <div class="cg-page-head">
@@ -84,7 +85,7 @@
     {
         <div class="cg-table-wrap">
             <table class="cg-table" data-trips>
-                <thead><tr><th>Bus</th><th>Direction</th><th>Driver</th><th>Started</th><th>Status</th><th>Authorised</th><th>Refused</th><th>On board at end</th></tr></thead>
+                <thead><tr><th>Bus</th><th>Direction</th><th>Driver</th><th>Started</th><th>Status</th><th>GPS</th><th>Authorised</th><th>Refused</th><th>On board at end</th></tr></thead>
                 <tbody>
                 @foreach (var a in Model)
                 {
@@ -95,6 +96,9 @@
                         <td>@a.DriverName</td>
                         <td class="cg-mono">@t.StartedAt.ToSchoolTime().ToString("HH:mm")@(t.EndedAt is DateTime e ? $" – {e.ToSchoolTime():HH:mm}" : "")</td>
                         <td>@await Html.PartialAsync("_TripUi", ("trip", (object)t.State))</td>
+                        <td>@await Html.PartialAsync("_GpsUi", gps.GetValueOrDefault(t.TripId))
+                            @if (gps.GetValueOrDefault(t.TripId)?.AgeSeconds is double age && t.State != TripState.Completed) { <div class="cg-text-sm">@(age < 90 ? $"{age:0} s ago" : $"{age / 60:0} min ago")</div> }
+                        </td>
                         <td>@a.Authorized</td>
                         <td>@a.Rejected</td>
                         <td>@(t.State == TripState.Completed ? t.OnboardAtEnd.ToString() : "—")</td>

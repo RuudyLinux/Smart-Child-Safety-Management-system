@@ -23,6 +23,13 @@ public class BusTripsController : BaseAdminController
         if (!trips.Succeeded) ViewBag.LoadError = trips.Error;
         var discrepancies = await Api.GetAsync<List<TripDiscrepancyDto>>("/api/transport-ops/discrepancies", ct);
         var issues = await Api.GetAsync<List<StopIssueDto>>("/api/transport-ops/stop-issues", ct);
+        var gps = new Dictionary<int, TripLocationDto>();
+        foreach (var t in trips.Value ?? new())
+        {
+            var g = await Api.GetAsync<TripLocationDto>($"/api/transport-ops/trips/{t.Trip.TripId}/location", ct);
+            if (g.Succeeded) gps[t.Trip.TripId] = g.Value!;
+        }
+        ViewBag.Gps = gps;
         ViewBag.Date = day;
         ViewBag.Discrepancies = discrepancies.Value ?? new();
         ViewBag.StopIssueCount = issues.Value?.Count ?? 0;
@@ -34,6 +41,7 @@ public class BusTripsController : BaseAdminController
         var r = await Api.GetAsync<TripDetailDto>($"/api/transport-ops/trips/{id}", ct);
         if (!r.Succeeded) return NotFound();
         SetPage($"Trip · Bus {r.Value!.Trip.Trip.BusNumber}", "Transport");
+        ViewBag.Gps = (await Api.GetAsync<TripLocationDto>($"/api/transport-ops/trips/{id}/location", ct)).Value;
         return View(r.Value);
     }
 
