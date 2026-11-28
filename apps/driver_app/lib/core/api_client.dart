@@ -1,8 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io' show Platform, SocketException;
-
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/foundation.dart' show TargetPlatform, defaultTargetPlatform, kIsWeb;
 import 'package:http/http.dart' as http;
 
 /// Base URL of ChildGuard.Api. Pass `--dart-define=API_BASE_URL=https://api.school.example` for a real device or a
@@ -13,9 +11,7 @@ class ApiConfig {
   static String get baseUrl {
     if (_override.isNotEmpty) return _override;
     if (kIsWeb) return 'http://localhost:5275';
-    try {
-      if (Platform.isAndroid) return 'http://10.0.2.2:5275';
-    } catch (_) {}
+    if (defaultTargetPlatform == TargetPlatform.android) return 'http://10.0.2.2:5275';
     return 'http://localhost:5275';
   }
 }
@@ -68,9 +64,8 @@ class ApiClient {
       r = await call().timeout(timeout);
     } on TimeoutException {
       throw ApiException('The server did not answer in time. Check the connection and try again.', 0);
-    } on SocketException {
-      throw ApiException('No connection to the school server.', 0);
     } on http.ClientException {
+      // Covers a lost connection on every platform (http wraps socket errors; a browser reports a failed fetch).
       throw ApiException('No connection to the school server.', 0);
     }
 

@@ -53,9 +53,10 @@ class RfidReaderFactory {
   final List<RfidReader> readers;
   RfidReaderFactory(this.readers);
 
-  /// The USB reader is first: it is what this school uses.
-  factory RfidReaderFactory.forPlatform({required RfidReader usb, required RfidReader nfc}) =>
-      RfidReaderFactory([usb, nfc, if (!kReleaseMode) MockRfidReader()]);
+  /// The USB reader is first: it is what this school uses. Browsers have no NFC access for web apps here, so the web
+  /// build offers the USB reader only.
+  factory RfidReaderFactory.forPlatform({required RfidReader usb, required RfidReader nfc, bool web = kIsWeb}) =>
+      RfidReaderFactory([usb, if (!web) nfc, if (!kReleaseMode) MockRfidReader()]);
 
   List<RfidReader> get available => readers.where((r) => !(kReleaseMode && r.kind == RfidReaderKind.developmentMock)).toList();
 }
