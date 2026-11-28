@@ -6,6 +6,7 @@ import '../../data/models.dart';
 import '../../rfid/mock_rfid_reader.dart';
 import '../../rfid/rfid_reader.dart';
 import '../../state/app_state.dart';
+import '../../widgets/cg.dart';
 import '../../widgets/ui.dart';
 import 'face_burst_capture.dart';
 import 'verify_controller.dart';
@@ -93,32 +94,47 @@ class _VerifyScreenState extends State<VerifyScreen> {
     final h = _c.handover;
     return Scaffold(
       appBar: AppBar(title: const Text('Verify student')),
-      body: ListView(padding: const EdgeInsets.all(16), children: [
-        _Stages(stage: _c.stage, needsFace: h?.requiresGuardianFace ?? (_stop != null && !_stop!.isSchool)),
-        const SizedBox(height: 12),
-        _stopPicker(),
-        const SizedBox(height: 12),
-        if (h != null) _StudentCard(h),
-        const SizedBox(height: 12),
-        ..._stageBody(h),
-      ]),
+      body: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 640),
+          child: ListView(padding: const EdgeInsets.all(CgSpace.md), children: [
+            _Stages(stage: _c.stage, needsFace: h?.requiresGuardianFace ?? (_stop != null && !_stop!.isSchool)),
+            const SizedBox(height: CgSpace.sm),
+            _stopPicker(),
+            const SizedBox(height: CgSpace.sm),
+            if (h != null) ...[_StudentCard(h), const SizedBox(height: CgSpace.sm)],
+            ..._stageBody(h),
+          ]),
+        ),
+      ),
     );
   }
 
   Widget _stopPicker() {
     final busy = _c.stage != VerifyStage.ready;
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: DropdownButtonFormField<int>(
-          initialValue: _stop?.stopId,
-          decoration: const InputDecoration(labelText: 'Current stop', border: InputBorder.none, filled: false),
-          items: [
-            for (final s in widget.bus.stops)
-              DropdownMenuItem(value: s.stopId, child: Text('${s.sequence}. ${s.name}${s.isSchool ? '  · school stop (card only)' : ''}')),
-          ],
-          onChanged: busy ? null : (id) => setState(() => _stop = widget.bus.stops.firstWhere((s) => s.stopId == id)),
+    return CgGlass(
+      padding: const EdgeInsets.fromLTRB(CgSpace.md, CgSpace.xs, CgSpace.sm, CgSpace.xs),
+      child: DropdownButtonFormField<int>(
+        initialValue: _stop?.stopId,
+        isExpanded: true,
+        decoration: const InputDecoration(
+          labelText: 'Current stop',
+          border: InputBorder.none,
+          enabledBorder: InputBorder.none,
+          disabledBorder: InputBorder.none,
+          focusedBorder: InputBorder.none,
+          filled: false,
+          prefixIcon: Icon(Icons.place_outlined),
         ),
+        items: [
+          for (final s in widget.bus.stops)
+            DropdownMenuItem(
+              value: s.stopId,
+              child: Text('${s.sequence}. ${s.name}${s.isSchool ? '  · school stop (card only)' : ''}',
+                  overflow: TextOverflow.ellipsis, style: CgText.bodyStrong),
+            ),
+        ],
+        onChanged: busy ? null : (id) => setState(() => _stop = widget.bus.stops.firstWhere((s) => s.stopId == id)),
       ),
     );
   }
@@ -135,8 +151,8 @@ class _VerifyScreenState extends State<VerifyScreen> {
           if (_c.lastFace != null) StatusBanner.warning('${_c.lastFace!.message} Attempts left: ${h?.faceAttemptsLeft ?? 0}.'),
           if (h != null && h.expectedGuardians.isNotEmpty)
             Text('Authorised: ${h.expectedGuardians.map((g) => g.relationship == null ? g.fullName : '${g.fullName} (${g.relationship})').join(', ')}',
-                style: const TextStyle(color: CgColors.textMuted)),
-          const SizedBox(height: 12),
+                style: CgText.small),
+          const SizedBox(height: CgSpace.md),
           FilledButton.icon(onPressed: _c.beginFace, icon: const Icon(Icons.face), label: const Text('Scan guardian face')),
           const SizedBox(height: 8),
           OutlinedButton(onPressed: _done, child: const Text('Cancel this student')),
@@ -204,12 +220,16 @@ class _VerifyScreenState extends State<VerifyScreen> {
       if (_availability == RfidAvailability.disabled) const StatusBanner.warning('NFC is turned off. Turn it on in the phone settings.'),
       if (_availability == RfidAvailability.unsupported) const StatusBanner.error('This phone cannot read cards with this reader.'),
       if (_readError != null) StatusBanner.error(_readError!),
-      Card(
-        child: Padding(
-          padding: const EdgeInsets.all(20),
+      CgGlass(
+          padding: const EdgeInsets.all(CgSpace.lg),
           child: Column(children: [
-            const Icon(Icons.contactless, size: 64, color: CgColors.primary),
-            const SizedBox(height: 8),
+            Container(
+              width: 64,
+              height: 64,
+              decoration: const BoxDecoration(color: CgColors.primarySoft, shape: BoxShape.circle),
+              child: const Icon(Icons.contactless, size: 36, color: CgColors.primaryDark),
+            ),
+            const SizedBox(height: CgSpace.sm),
             Text(
                 mock != null
                     ? 'Type a card UID'
@@ -217,8 +237,8 @@ class _VerifyScreenState extends State<VerifyScreen> {
                         ? 'Press Scan, then tap the student card on the USB reader'
                         : 'Hold the student card near the phone',
                 textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.titleMedium),
-            const SizedBox(height: 16),
+                style: CgText.h2),
+            const SizedBox(height: CgSpace.md),
             if (mock != null) ...[
               TextField(controller: _mockUid, decoration: const InputDecoration(labelText: 'Card UID (development)')),
               const SizedBox(height: 8),
@@ -238,7 +258,6 @@ class _VerifyScreenState extends State<VerifyScreen> {
                 label: Text(_waiting ? 'Waiting for the card…' : 'Scan student card'),
               ),
           ]),
-        ),
       ),
     ];
   }
@@ -258,24 +277,27 @@ class _Stages extends StatelessWidget {
           child: Column(children: [
             CircleAvatar(
               radius: 16,
-              backgroundColor: failed && active ? CgColors.danger : done ? CgColors.success : active ? CgColors.primary : CgColors.border,
+              backgroundColor: failed && active ? CgColors.errorText : done ? CgColors.success : active ? CgColors.primaryDark : CgColors.surface3,
               child: Icon(failed && active ? Icons.close : done ? Icons.check : Icons.circle, size: done || (failed && active) ? 18 : 8, color: Colors.white),
             ),
             const SizedBox(height: 4),
-            Text(skipped ? '$label\n(not needed)' : label, textAlign: TextAlign.center, style: const TextStyle(fontSize: 12)),
+            Text(skipped ? '$label\n(not needed)' : label,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: active || done ? FontWeight.w600 : FontWeight.w500,
+                    color: active || done ? CgColors.text : CgColors.textMuted)),
           ]),
         );
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 12),
-        child: Row(children: [
+    return CgGlass(
+      padding: const EdgeInsets.symmetric(vertical: CgSpace.sm, horizontal: CgSpace.xs),
+      child: Row(children: [
           step(1, 'Student RFID', rfidDone, stage == VerifyStage.ready || stage == VerifyStage.checkingCard || (failed && !rfidDone)),
-          const Icon(Icons.arrow_forward, color: CgColors.textMuted, size: 18),
+          const Icon(Icons.chevron_right_rounded, color: CgColors.textMuted2, size: 20),
           step(2, 'Guardian face', faceDone && needsFace, needsFace && (stage == VerifyStage.awaitingFace || stage == VerifyStage.capturingFace || stage == VerifyStage.checkingFace), skipped: !needsFace),
-          const Icon(Icons.arrow_forward, color: CgColors.textMuted, size: 18),
+          const Icon(Icons.chevron_right_rounded, color: CgColors.textMuted2, size: 20),
           step(3, 'Authorization', faceDone, faceDone || (failed && rfidDone)),
-        ]),
-      ),
+      ]),
     );
   }
 }
@@ -285,15 +307,17 @@ class _StudentCard extends StatelessWidget {
   const _StudentCard(this.h);
 
   @override
-  Widget build(BuildContext context) => Card(
-        child: ListTile(
-          leading: const CircleAvatar(child: Icon(Icons.person)),
-          title: Text(h.studentName ?? 'Unknown card'),
-          subtitle: Text([
+  Widget build(BuildContext context) => CgGlass(
+        padding: const EdgeInsets.fromLTRB(CgSpace.md, CgSpace.xxs, CgSpace.md, CgSpace.xxs),
+        child: CgRow(
+          divider: false,
+          leading: CgAvatar(name: h.studentName ?? '?', size: 40),
+          title: h.studentName ?? 'Unknown card',
+          subtitle: [
             if (h.grade != null) 'Class ${h.grade}',
             'Card ${h.maskedCardUid}',
             if (h.eventType != null) checkpointLabel(h.eventType),
-          ].join(' · ')),
+          ].join(' · '),
         ),
       );
 }
@@ -305,7 +329,11 @@ class _Working extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.all(32),
-        child: Column(children: [const CircularProgressIndicator(), const SizedBox(height: 16), Text(text, textAlign: TextAlign.center)]),
+        child: Column(children: [
+          const CircularProgressIndicator(),
+          const SizedBox(height: CgSpace.md),
+          Text(text, textAlign: TextAlign.center, style: CgText.body),
+        ]),
       );
 }
 
@@ -317,17 +345,22 @@ class _Result extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.all(20),
-        decoration: BoxDecoration(color: ok ? CgColors.successSoft : CgColors.dangerSoft, borderRadius: BorderRadius.circular(16)),
+        padding: const EdgeInsets.all(CgSpace.xl),
+        decoration: BoxDecoration(
+          color: ok ? CgColors.successSoft : CgColors.errorSoft,
+          borderRadius: BorderRadius.circular(CgRadius.lg),
+          border: Border.all(color: ok ? CgColors.successBorder : CgColors.errorBorder),
+        ),
         child: Column(children: [
-          Icon(ok ? Icons.verified : Icons.block, size: 56, color: ok ? CgColors.success : CgColors.danger),
-          const SizedBox(height: 8),
+          Icon(ok ? Icons.verified_rounded : Icons.block_rounded, size: 56, color: ok ? CgColors.success : CgColors.errorText),
+          const SizedBox(height: CgSpace.xs),
           Text(ok ? '${checkpointLabel(h.eventType)} recorded' : 'Not authorised',
-              style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: ok ? CgColors.success : CgColors.danger)),
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: ok ? CgColors.successText : CgColors.errorText)),
           const SizedBox(height: 6),
           if (ok && h.guardianName != null) Text('Guardian verified: ${h.guardianName}${h.guardianRelationship == null ? '' : ' (${h.guardianRelationship})'}'),
           if (ok && h.guardianName == null) const Text('School stop: card verified.'),
-          if (ok && h.eventTime != null) Text('at ${formatTime(h.eventTime!)}', style: const TextStyle(color: CgColors.textMuted)),
+          if (ok && h.eventTime != null) Text('at ${formatTime(h.eventTime!)}', style: CgText.small),
           if (!ok) Text(h.message ?? 'Refused by the server.', textAlign: TextAlign.center),
         ]),
       );

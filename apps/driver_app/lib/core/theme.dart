@@ -71,11 +71,6 @@ class CgColors {
   static const warningBg = warningSoft;
   static const errorBg = errorSoft;
 
-  // Names the driver screens used before the redesign; Task 3 migrates them, then these can go.
-  static const surface = card;
-  static const danger = errorText;
-  static const dangerSoft = errorSoft;
-
   /// The brand mark only. Two close blues, so it reads as one colour with a little depth.
   static const brandGradient = LinearGradient(
     begin: Alignment.topLeft,

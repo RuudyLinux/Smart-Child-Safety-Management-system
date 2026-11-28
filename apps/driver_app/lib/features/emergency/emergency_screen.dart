@@ -62,7 +62,7 @@ class _EmergencyScreenState extends State<EmergencyScreen> {
         content: const Text('Every school administrator is alerted at once, and guardians of the students on the bus are told the school is handling it.'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
-          FilledButton(style: FilledButton.styleFrom(backgroundColor: CgColors.danger), onPressed: () => Navigator.pop(c, true), child: const Text('Send now')),
+          FilledButton(style: FilledButton.styleFrom(backgroundColor: CgColors.errorText), onPressed: () => Navigator.pop(c, true), child: const Text('Send now')),
         ],
       ),
     );
@@ -73,25 +73,41 @@ class _EmergencyScreenState extends State<EmergencyScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('Emergency')),
-      body: ListView(padding: const EdgeInsets.all(16), children: [
-        Container(
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(color: CgColors.dangerSoft, borderRadius: BorderRadius.circular(14)),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            const Text('If anyone is in danger, call 112 now.', style: TextStyle(color: CgColors.danger, fontWeight: FontWeight.w700, fontSize: 16)),
-            const SizedBox(height: 10),
-            FilledButton.icon(
-              key: const Key('call-112'),
-              style: FilledButton.styleFrom(backgroundColor: CgColors.danger),
-              onPressed: _call112,
-              icon: const Icon(Icons.call),
-              label: const Text('Call 112'),
+      body: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 640),
+          child: ListView(padding: const EdgeInsets.all(CgSpace.md), children: [
+            Container(
+              padding: const EdgeInsets.all(CgSpace.md),
+              decoration: BoxDecoration(
+                color: CgColors.errorSoft,
+                borderRadius: BorderRadius.circular(CgRadius.lg),
+                border: Border.all(color: CgColors.errorBorder),
+              ),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                const Row(children: [
+                  Icon(Icons.emergency_rounded, color: CgColors.errorText),
+                  SizedBox(width: CgSpace.xs),
+                  Expanded(
+                    child: Text('If anyone is in danger, call 112 now.',
+                        style: TextStyle(color: CgColors.errorText, fontWeight: FontWeight.w700, fontSize: 16)),
+                  ),
+                ]),
+                const SizedBox(height: CgSpace.sm),
+                FilledButton.icon(
+                  key: const Key('call-112'),
+                  style: FilledButton.styleFrom(backgroundColor: CgColors.errorText, minimumSize: const Size.fromHeight(56)),
+                  onPressed: _call112,
+                  icon: const Icon(Icons.call),
+                  label: const Text('Call 112'),
+                ),
+              ]),
             ),
+            const SizedBox(height: CgSpace.lg),
+            ..._body(),
           ]),
         ),
-        const SizedBox(height: 16),
-        ..._body(),
-      ]),
+      ),
     );
   }
 
@@ -102,16 +118,27 @@ class _EmergencyScreenState extends State<EmergencyScreen> {
         return [
           if (_c.stage == EmergencyStage.failed && _c.error != null) StatusBanner.error(_c.error!),
           const SectionTitle('What happened?'),
-          Wrap(spacing: 8, runSpacing: 8, children: [
+          Wrap(spacing: CgSpace.xs, runSpacing: CgSpace.xs, children: [
             for (final k in EmergencyKind.values)
               ChoiceChip(
                 key: Key('kind-${k.apiName}'),
                 label: Text(k.label),
                 selected: _kind == k,
+                showCheckmark: true,
+                labelStyle: TextStyle(
+                  fontSize: 14.5,
+                  fontWeight: FontWeight.w600,
+                  color: _kind == k ? CgColors.errorText : CgColors.text,
+                ),
+                selectedColor: CgColors.errorSoft,
+                backgroundColor: CgColors.card,
+                side: BorderSide(color: _kind == k ? CgColors.errorText : CgColors.borderStrong),
+                padding: const EdgeInsets.symmetric(horizontal: CgSpace.sm, vertical: CgSpace.sm),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(CgRadius.md)),
                 onSelected: (_) => setState(() => _kind = k),
               ),
           ]),
-          const SizedBox(height: 12),
+          const SizedBox(height: CgSpace.md),
           TextField(
             controller: _text,
             maxLength: 1000,
@@ -120,11 +147,11 @@ class _EmergencyScreenState extends State<EmergencyScreen> {
               labelText: _kind == EmergencyKind.other ? 'Describe what happened (required)' : 'Details (optional)',
             ),
           ),
-          const Text('Your current position is sent with the report when the phone has one.', style: TextStyle(color: CgColors.textMuted)),
-          const SizedBox(height: 12),
+          const Text('Your current position is sent with the report when the phone has one.', style: CgText.small),
+          const SizedBox(height: CgSpace.md),
           FilledButton.icon(
             key: const Key('send-emergency'),
-            style: FilledButton.styleFrom(backgroundColor: CgColors.danger),
+            style: FilledButton.styleFrom(backgroundColor: CgColors.errorText, minimumSize: const Size.fromHeight(56)),
             onPressed: _kind == null ? null : _confirmAndSend,
             icon: const Icon(Icons.campaign),
             label: const Text('Send emergency to the school'),
@@ -140,23 +167,23 @@ class _EmergencyScreenState extends State<EmergencyScreen> {
       case EmergencyStage.sent:
         final r = _c.report!;
         final (text, bg, fg) = switch (r.status) {
-          'Acknowledged' => ('The school has acknowledged it and is handling it.', CgColors.successSoft, CgColors.success),
-          'Resolved' => ('The school marked it resolved${r.resolution == null ? '' : ': ${r.resolution}'}.', CgColors.successSoft, CgColors.success),
-          _ => ('Sent. The school has been alerted; waiting for someone to acknowledge it.', CgColors.infoSoft, CgColors.info),
+          'Acknowledged' => ('The school has acknowledged it and is handling it.', CgColors.successSoft, CgColors.successText),
+          'Resolved' => ('The school marked it resolved${r.resolution == null ? '' : ': ${r.resolution}'}.', CgColors.successSoft, CgColors.successText),
+          _ => ('Sent. The school has been alerted; waiting for someone to acknowledge it.', CgColors.infoSoft, CgColors.infoText),
         };
         return [
           Container(
             key: const Key('emergency-sent'),
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(14)),
+            padding: const EdgeInsets.all(CgSpace.md),
+            decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(CgRadius.lg), border: Border.all(color: fg.withValues(alpha: 0.25))),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text('Emergency report #${r.emergencyId} · bus ${r.busNumber}', style: TextStyle(color: fg, fontWeight: FontWeight.w700)),
               const SizedBox(height: 6),
               Text(text, style: TextStyle(color: fg)),
-              if (r.receivedAt != null) Text('Received ${formatTime(r.receivedAt!)}', style: const TextStyle(color: CgColors.textMuted)),
+              if (r.receivedAt != null) Text('Received ${formatTime(r.receivedAt!)}', style: CgText.small),
             ]),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: CgSpace.sm),
           OutlinedButton.icon(onPressed: _c.refresh, icon: const Icon(Icons.refresh), label: const Text('Check status')),
           const SizedBox(height: 8),
           TextButton(onPressed: () => setState(_c.reset), child: const Text('Report another emergency')),
