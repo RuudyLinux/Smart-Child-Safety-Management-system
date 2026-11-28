@@ -112,6 +112,8 @@ internal sealed class FakeTripRepository : ITripRepository
 
     public List<TripAlert> Alerts { get; } = new();
 
+    public Task<List<Bus>> GetAllBusesAsync(CancellationToken ct = default) => Task.FromResult(Buses.ToList());
+
     public Task<Bus?> GetBusAsync(int busId, CancellationToken ct = default) => Task.FromResult(Buses.FirstOrDefault(b => b.BusId == busId));
 
     public Task<BusTrip?> GetCurrentOrLatestTripAsync(int busId, DateOnly serviceDate, CancellationToken ct = default) =>

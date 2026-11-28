@@ -285,8 +285,9 @@
                 </div>
             </header>
 
+            @* Outside <main>: page content always starts with the page's own first element. *@
+            <div class="cg-emergency-slot" data-cg-emergency-banner hidden></div>
             <main class="cg-content">
-                <div data-cg-emergency-banner hidden></div>
                 @RenderBody()
             </main>
         </div>
@@ -305,6 +306,7 @@
           {"title":"Transportation","url":"/Transportation","section":"Transport","keywords":"bus driver route assignment"},
           {"title":"RFID","url":"/Rfid","section":"Transport","keywords":"cards scanner uid"},
           {"title":"Bus Trips","url":"/BusTrips","section":"Transport","keywords":"trip driver handover boarding dropoff discrepancy"},
+          {"title":"Live fleet","url":"/BusTrips/Fleet","section":"Transport","keywords":"fleet map gps bus location live tracking"},
           {"title":"Bus emergencies","url":"/BusTrips/Emergencies","section":"Transport","keywords":"emergency sos accident medical breakdown driver"},
           {"title":"Stop assignment issues","url":"/BusTrips/StopIssues","section":"Transport","keywords":"pickup drop stop missing assignment"},
           {"title":"Reports","url":"/Reports","section":"Insights","keywords":"export analytics summary"},

@@ -272,6 +272,14 @@ public class DriverTripApiTests : IClassFixture<DriverVerificationFactory>
         Assert.Equal(1, seen.SuspiciousPoints);
         Assert.Equal(1, seen.LowAccuracyPoints);
 
+        var fleet = await Read<FleetDashboardDto>(await admin.GetAsync("/api/transport-ops/fleet"));
+        var row = fleet.Buses.Single(b => b.BusId == w.BusId);
+        Assert.Equal(trip.TripId, row.Trip!.TripId);
+        Assert.Equal(TripGpsStatus.Live, row.Gps!.Status);
+        Assert.Equal(21.1707, row.Gps.Latitude!.Value, 4);
+        Assert.Equal(1, row.Gps.SuspiciousPoints);
+        Assert.Equal(HttpStatusCode.Forbidden, (await driver.GetAsync("/api/transport-ops/fleet")).StatusCode);
+
         _api.Time.Advance(TimeSpan.FromMinutes(3));
         Assert.Equal(TripGpsStatus.Stale, (await Read<TripLocationDto>(await driver.GetAsync($"/api/driver/trips/{trip.TripId}/location"))).Status);
 
