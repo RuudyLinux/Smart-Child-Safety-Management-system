@@ -31,9 +31,12 @@ public class LocationService : ILocationService
     private readonly ILocationRepository _locations;
     private readonly SchoolClock _clock;
     private readonly LocationOptions _options;
+    private readonly IParentTrackingService? _parents;
 
-    public LocationService(ITripRepository trips, ILocationRepository locations, SchoolClock clock, LocationOptions options)
+    public LocationService(ITripRepository trips, ILocationRepository locations, SchoolClock clock, LocationOptions options,
+        IParentTrackingService? parents = null)
     {
+        _parents = parents;
         _trips = trips;
         _locations = locations;
         _clock = clock;
@@ -95,6 +98,8 @@ public class LocationService : ILocationService
                 // The same fixes arrived twice at once; the app resends and the second time they count as duplicates.
                 return Result<LocationBatchResultDto>.Failure("These fixes were being saved by another request. Send them again.");
             }
+            if (_parents is not null && accepted.Any(p => p.Flag == LocationFlag.Ok))
+                await _parents.OnLocationsAsync(trip, ct);
         }
 
         return Result<LocationBatchResultDto>.Success(new LocationBatchResultDto(accepted.Count, duplicates,

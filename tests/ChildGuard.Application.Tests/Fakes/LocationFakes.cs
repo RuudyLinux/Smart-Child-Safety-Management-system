@@ -19,6 +19,9 @@ internal sealed class FakeLocationRepository : ILocationRepository
         Task.FromResult(Points.Where(p => p.BusTripId == tripId && p.Flag == LocationFlag.Ok)
             .OrderByDescending(p => p.RecordedAt).FirstOrDefault());
 
+    public Task<List<BusLocationPoint>> GetGoodSinceAsync(int tripId, DateTime since, CancellationToken ct = default) =>
+        Task.FromResult(Points.Where(p => p.BusTripId == tripId && p.Flag == LocationFlag.Ok && p.RecordedAt >= since).OrderBy(p => p.RecordedAt).ToList());
+
     public Task<HashSet<DateTime>> GetRecordedTimesAsync(int tripId, DateTime from, DateTime to, CancellationToken ct = default) =>
         Task.FromResult(Points.Where(p => p.BusTripId == tripId && p.RecordedAt >= from && p.RecordedAt <= to).Select(p => p.RecordedAt).ToHashSet());
 

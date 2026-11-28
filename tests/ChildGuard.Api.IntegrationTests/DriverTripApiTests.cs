@@ -307,6 +307,48 @@ public class DriverTripApiTests : IClassFixture<DriverVerificationFactory>
     }
 
     [Fact]
+    public async Task ParentLiveTracking_OwnChildOnly_WithTripAndApproachNotifications()
+    {
+        var w = await ArrangeAsync();
+        await using (var db = _api.NewDb())
+        {
+            var home = await db.RouteStops.SingleAsync(s => s.RouteStopId == w.HomeStopId);
+            (home.Latitude, home.Longitude) = (21.1702, 72.8311);
+            await db.SaveChangesAsync();
+        }
+        var (driver, _) = await SignInDriverAsync(w);
+        var parent = _api.GuardianClient(w.Child.GuardianId);
+        var otherParent = _api.GuardianClient((await _api.NewChildAsync(withFace: false)).GuardianId);
+
+        var before = await Read<BusLiveDto>(await parent.GetAsync($"/api/me/students/{w.Child.StudentId}/bus-live"));
+        Assert.True(before.HasBus);
+        Assert.Null(before.Gps);
+        Assert.True(before.Stops.Single(s => s.StopId == w.HomeStopId).IsPickup);
+        Assert.Equal(HttpStatusCode.Forbidden, (await otherParent.GetAsync($"/api/me/students/{w.Child.StudentId}/bus-live")).StatusCode);
+
+        var trip = await Read<TripDto>(await driver.PostAsJsonAsync("/api/driver/trips", new StartTripRequest(TripDirection.ToSchool), Json.Options));
+        _api.Time.Advance(TimeSpan.FromMinutes(2));
+        var now = _api.Time.GetUtcNow().UtcDateTime;
+        await Read<LocationBatchResultDto>(await driver.PostAsJsonAsync($"/api/driver/trips/{trip.TripId}/locations", new LocationBatchRequest([
+            new(now.AddSeconds(-60), 21.1882, 72.8311, 8, 10, 180),
+            new(now.AddSeconds(-30), 21.1790, 72.8311, 8, 10, 180),
+            new(now, 21.1730, 72.8311, 8, 10, 180),   // about 300 m from the pickup stop
+        ]), Json.Options));
+
+        var live = await Read<BusLiveDto>(await parent.GetAsync($"/api/me/students/{w.Child.StudentId}/bus-live"));
+        Assert.Equal(TripGpsStatus.Live, live.Gps!.Status);
+        Assert.Equal(21.1730, live.Gps.Latitude!.Value, 4);
+        Assert.Equal(ParentStudentStatus.WaitingForBus, live.StudentStatus);
+        Assert.NotNull(live.Eta);
+
+        await using var check = _api.NewDb();
+        var notes = await check.Notifications.Where(n => n.GuardianId == w.Child.GuardianId && n.Type == NotificationType.Transport).ToListAsync();
+        Assert.Contains(notes, n => n.Title.Contains("trip started"));
+        Assert.Single(notes, n => n.Title.Contains("approaching"));
+        await driver.PostAsync($"/api/driver/trips/{trip.TripId}/end", null);
+    }
+
+    [Fact]
     public async Task SignIn_NeedsTheActivatedDevicesSecret()
     {
         var w = await ArrangeAsync();

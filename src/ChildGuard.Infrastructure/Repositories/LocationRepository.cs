@@ -22,6 +22,11 @@ public class LocationRepository : ILocationRepository
             .Where(p => p.BusTripId == tripId && p.Flag == LocationFlag.Ok)
             .OrderByDescending(p => p.RecordedAt).FirstOrDefaultAsync(ct);
 
+    public Task<List<BusLocationPoint>> GetGoodSinceAsync(int tripId, DateTime since, CancellationToken ct = default) =>
+        _db.BusLocationPoints.AsNoTracking()
+            .Where(p => p.BusTripId == tripId && p.Flag == LocationFlag.Ok && p.RecordedAt >= since)
+            .OrderBy(p => p.RecordedAt).ToListAsync(ct);
+
     public async Task<HashSet<DateTime>> GetRecordedTimesAsync(int tripId, DateTime from, DateTime to, CancellationToken ct = default) =>
         (await _db.BusLocationPoints.AsNoTracking()
             .Where(p => p.BusTripId == tripId && p.RecordedAt >= from && p.RecordedAt <= to)

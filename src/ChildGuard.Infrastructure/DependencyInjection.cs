@@ -61,6 +61,9 @@ public static class DependencyInjection
         services.AddScoped<ILocationRepository, LocationRepository>();
         services.AddSingleton(config.GetSection("Location").Get<LocationOptions>() ?? new LocationOptions());
         services.AddScoped<ILocationService, LocationService>();
+        services.AddSingleton(config.GetSection("ParentTracking").Get<ParentTrackingOptions>() ?? new ParentTrackingOptions());
+        services.AddScoped<IParentTrackingService, ParentTrackingService>();
+        services.AddHostedService<TripMonitorHostedService>();
         services.AddScoped<IPasswordResetNotifier, LoggingPasswordResetNotifier>();
         RegisterEmailSender(services, config, isDevelopment);
         services.AddSingleton(config.GetSection("Otp").Get<OtpOptions>() ?? new OtpOptions());

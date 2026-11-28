@@ -112,6 +112,22 @@ public class TripRepository : ITripRepository
     public Task<List<TripDiscrepancy>> ListUnresolvedDiscrepanciesAsync(CancellationToken ct = default) =>
         _db.TripDiscrepancies.Include(d => d.Student).Where(d => d.ResolvedAt == null).ToListAsync(ct);
 
+    public Task<Bus?> GetBusAsync(int busId, CancellationToken ct = default) =>
+        _db.Buses.Include(b => b.Driver).Include(b => b.Route).ThenInclude(r => r!.Stops).FirstOrDefaultAsync(b => b.BusId == busId, ct);
+
+    public async Task<BusTrip?> GetCurrentOrLatestTripAsync(int busId, DateOnly serviceDate, CancellationToken ct = default) =>
+        await GetOpenTripForBusAsync(busId, ct)
+        ?? await _db.BusTrips.Include(t => t.Bus).Include(t => t.Route)
+            .Where(t => t.BusId == busId && t.ServiceDate == serviceDate).OrderByDescending(t => t.StartedAt).FirstOrDefaultAsync(ct);
+
+    public Task<List<BusTrip>> ListOpenTripsAsync(CancellationToken ct = default) =>
+        _db.BusTrips.Include(t => t.Bus).Where(t => t.State == TripState.Active || t.State == TripState.Paused).ToListAsync(ct);
+
+    public Task<bool> HasAlertAsync(int tripId, TripAlertKind kind, int? studentId, int? stopId, CancellationToken ct = default) =>
+        _db.TripAlerts.AnyAsync(a => a.BusTripId == tripId && a.Kind == kind && a.StudentId == studentId && a.RouteStopId == stopId, ct);
+
+    public async Task AddAlertAsync(TripAlert alert, CancellationToken ct = default) => await _db.TripAlerts.AddAsync(alert, ct);
+
     public async Task SaveChangesAsync(CancellationToken ct = default)
     {
         try

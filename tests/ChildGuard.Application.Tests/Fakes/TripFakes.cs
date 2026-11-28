@@ -110,6 +110,25 @@ internal sealed class FakeTripRepository : ITripRepository
     public Task<List<TripDiscrepancy>> ListUnresolvedDiscrepanciesAsync(CancellationToken ct = default) =>
         Task.FromResult(Discrepancies.Where(d => d.ResolvedAt == null).ToList());
 
+    public List<TripAlert> Alerts { get; } = new();
+
+    public Task<Bus?> GetBusAsync(int busId, CancellationToken ct = default) => Task.FromResult(Buses.FirstOrDefault(b => b.BusId == busId));
+
+    public Task<BusTrip?> GetCurrentOrLatestTripAsync(int busId, DateOnly serviceDate, CancellationToken ct = default) =>
+        Task.FromResult(Trips.FirstOrDefault(t => t.BusId == busId && t.IsOpen)
+            ?? Trips.Where(t => t.BusId == busId && t.ServiceDate == serviceDate).OrderByDescending(t => t.StartedAt).FirstOrDefault());
+
+    public Task<List<BusTrip>> ListOpenTripsAsync(CancellationToken ct = default) => Task.FromResult(Trips.Where(t => t.IsOpen).ToList());
+
+    public Task<bool> HasAlertAsync(int tripId, TripAlertKind kind, int? studentId, int? stopId, CancellationToken ct = default) =>
+        Task.FromResult(Alerts.Any(a => a.BusTripId == tripId && a.Kind == kind && a.StudentId == studentId && a.RouteStopId == stopId));
+
+    public Task AddAlertAsync(TripAlert alert, CancellationToken ct = default)
+    {
+        Alerts.Add(alert);
+        return Task.CompletedTask;
+    }
+
     /// <summary>Set to make the next save fail as a lost race would.</summary>
     public bool FailNextSave { get; set; }
 

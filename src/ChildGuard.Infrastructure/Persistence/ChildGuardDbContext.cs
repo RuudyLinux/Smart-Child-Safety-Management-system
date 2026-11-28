@@ -48,6 +48,7 @@ public class ChildGuardDbContext : DbContext
     public DbSet<DriverDevice> DriverDevices => Set<DriverDevice>();
     public DbSet<DriverActivationCode> DriverActivationCodes => Set<DriverActivationCode>();
     public DbSet<BusLocationPoint> BusLocationPoints => Set<BusLocationPoint>();
+    public DbSet<TripAlert> TripAlerts => Set<TripAlert>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
