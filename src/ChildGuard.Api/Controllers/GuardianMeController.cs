@@ -14,19 +14,18 @@ namespace ChildGuard.Api.Controllers;
 [Authorize(Policy = "GuardianOnly")]
 public class GuardianMeController : ControllerBase
 {
+    /// <summary>Why a guardian cannot change their profile photo or face photos: the office does that, so nobody can swap the face that releases a child.</summary>
+    public const string OfficeManagesPhotos =
+        "Photos and face photos are managed by the school office. Please ask the school office to update them.";
+
     private readonly IGuardianService _guardianService;
     private readonly IPhotoService _photos;
     private readonly IAuthService _authService;
     private readonly IAttendanceJourneyService _attendanceJourney;
     private readonly INotificationService _notificationService;
-    private readonly IVerificationService _verificationService;
     private readonly IValidator<UpdateProfileRequest> _profileValidator;
     private readonly IValidator<RegisterDeviceTokenRequest> _deviceTokenValidator;
-    private readonly IValidator<RegisterFaceRequest> _registerFaceValidator;
     private readonly IGuardianFaceReferenceService _faceReferences;
-    private readonly IFaceImageAnalysisService _faceAnalysis;
-    private readonly IValidator<AddFaceReferenceRequest> _addReferenceValidator;
-    private readonly IValidator<AnalyzeImageRequest> _analyzeValidator;
     private readonly IGuardianPortalReadService _portal;
 
     public GuardianMeController(
@@ -35,30 +34,20 @@ public class GuardianMeController : ControllerBase
         IAuthService authService,
         IAttendanceJourneyService attendanceJourney,
         INotificationService notificationService,
-        IVerificationService verificationService,
         IValidator<UpdateProfileRequest> profileValidator,
         IValidator<RegisterDeviceTokenRequest> deviceTokenValidator,
-        IValidator<RegisterFaceRequest> registerFaceValidator,
         IGuardianFaceReferenceService faceReferences,
-        IFaceImageAnalysisService faceAnalysis,
-        IValidator<AddFaceReferenceRequest> addReferenceValidator,
-        IValidator<AnalyzeImageRequest> analyzeValidator,
         IGuardianPortalReadService portal)
     {
         _portal = portal;
         _faceReferences = faceReferences;
-        _faceAnalysis = faceAnalysis;
-        _addReferenceValidator = addReferenceValidator;
-        _analyzeValidator = analyzeValidator;
         _guardianService = guardianService;
         _photos = photos;
         _authService = authService;
         _attendanceJourney = attendanceJourney;
         _notificationService = notificationService;
-        _verificationService = verificationService;
         _profileValidator = profileValidator;
         _deviceTokenValidator = deviceTokenValidator;
-        _registerFaceValidator = registerFaceValidator;
     }
 
     [HttpGet("profile")]
@@ -196,13 +185,14 @@ public class GuardianMeController : ControllerBase
         return result.Succeeded ? Ok(new { message = "Device registered." }) : BadRequest(new { message = result.Error });
     }
 
+    // ---- Photo and face changes: school office only ----
+    // A guardian cannot change their profile photo or face photos: only the school office can (admin web), so nobody
+    // can swap the face that releases a child. The routes stay so older app builds get this clear message.
+
+    private ObjectResult OfficeOnly() => StatusCode(StatusCodes.Status403Forbidden, new { message = OfficeManagesPhotos });
+
     [HttpPost("face-registration")]
-    public async Task<IActionResult> RegisterFace(RegisterFaceRequest request, CancellationToken ct)
-    {
-        await _registerFaceValidator.ValidateAndThrowAsync(request, ct);
-        var result = await _verificationService.RegisterFaceAsync(this.GetUserId(), request, ct);
-        return result.Succeeded ? Ok(new { message = "Face registered." }) : BadRequest(new { message = result.Error });
-    }
+    public IActionResult RegisterFace(RegisterFaceRequest request) => OfficeOnly();
 
     // ---- Reference faces ----
     // The guardian's own reference faces only: the id always comes from the token, never the request.
@@ -218,32 +208,18 @@ public class GuardianMeController : ControllerBase
     [HttpPost("face-references/analyze")]
     [EnableRateLimiting(RateLimitPolicies.FaceAnalyze)]
     [RequestSizeLimit(FaceUploads.SingleImageRequestLimit)]
-    public async Task<IActionResult> AnalyzeFaceImage(AnalyzeImageRequest request, CancellationToken ct)
-    {
-        await _analyzeValidator.ValidateAndThrowAsync(request, ct);
-        var result = await _faceAnalysis.AnalyzeAsync(request, FaceActor.Guardian(this.GetUserId()), ct);
-        return result.Succeeded ? Ok(result.Value) : BadRequest(new { message = result.Error });
-    }
+    public IActionResult AnalyzeFaceImage(AnalyzeImageRequest request) => OfficeOnly();
 
     [HttpPost("face-references")]
     [EnableRateLimiting(RateLimitPolicies.FaceAnalyze)]
     [RequestSizeLimit(FaceUploads.SingleImageRequestLimit)]
-    public async Task<IActionResult> AddMyFaceReference(AddFaceReferenceRequest request, CancellationToken ct)
-    {
-        await _addReferenceValidator.ValidateAndThrowAsync(request, ct);
-        var result = await _faceReferences.AddAsync(this.GetUserId(), request, FaceActor.Guardian(this.GetUserId()), ct);
-        return result.Succeeded ? Ok(result.Value) : BadRequest(new { message = result.Error });
-    }
+    public IActionResult AddMyFaceReference(AddFaceReferenceRequest request) => OfficeOnly();
 
     [HttpDelete("face-references/{referenceId:int}")]
-    public async Task<IActionResult> RemoveMyFaceReference(int referenceId, CancellationToken ct)
-    {
-        var result = await _faceReferences.RemoveAsync(this.GetUserId(), referenceId, FaceActor.Guardian(this.GetUserId()), ct);
-        return result.Succeeded ? Ok(new { message = "Reference photo removed." }) : BadRequest(new { message = result.Error });
-    }
+    public IActionResult RemoveMyFaceReference(int referenceId) => OfficeOnly();
 
     // ---- Photos ----
-    // A guardian may read and manage only their own photo, and may read only the
+    // A guardian may read only their own photo (changes are refused above), and may read only the
     // photos of children linked to them. Every route below re-checks that, so
     // knowing another id is never enough to see a child's face.
 
@@ -260,21 +236,10 @@ public class GuardianMeController : ControllerBase
 
     [HttpPost("photo")]
     [RequestSizeLimit(PhotoUploads.RequestSizeLimit)]
-    public async Task<IActionResult> UploadMyPhoto(IFormFile? file, CancellationToken ct)
-    {
-        var read = await PhotoUploads.ReadAsync(file, ct);
-        if (!read.Succeeded) return BadRequest(new { message = read.Error });
-
-        var result = await _photos.SaveGuardianPhotoAsync(this.GetUserId(), read.Value!, ct);
-        return result.Succeeded ? Ok(result.Value) : BadRequest(new { message = result.Error });
-    }
+    public IActionResult UploadMyPhoto(IFormFile? file) => OfficeOnly();
 
     [HttpDelete("photo")]
-    public async Task<IActionResult> DeleteMyPhoto(CancellationToken ct)
-    {
-        var result = await _photos.RemoveGuardianPhotoAsync(this.GetUserId(), ct);
-        return result.Succeeded ? Ok(new { message = "Photo removed." }) : NotFound(new { message = result.Error });
-    }
+    public IActionResult DeleteMyPhoto() => OfficeOnly();
 
     [HttpGet("students/{studentId:int}/photo")]
     public async Task<IActionResult> GetStudentPhoto(int studentId, CancellationToken ct)
