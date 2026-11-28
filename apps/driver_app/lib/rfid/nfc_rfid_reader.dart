@@ -1,6 +1,7 @@
 import 'dart:async';
-import 'dart:io' show Platform;
 import 'dart:typed_data';
+
+import 'package:flutter/foundation.dart' show TargetPlatform, defaultTargetPlatform, kIsWeb;
 
 import 'package:nfc_manager/nfc_manager.dart';
 import 'package:nfc_manager/nfc_manager_android.dart';
@@ -21,6 +22,7 @@ class NfcRfidReader implements RfidReader {
 
   @override
   Future<RfidAvailability> availability() async {
+    if (kIsWeb) return RfidAvailability.unsupported;
     try {
       return switch (await NfcManager.instance.checkAvailability()) {
         NfcAvailability.enabled => RfidAvailability.ready,
@@ -59,8 +61,9 @@ class NfcRfidReader implements RfidReader {
 
   static Uint8List? _uidOf(NfcTag tag) {
     try {
-      if (Platform.isAndroid) return NfcTagAndroid.from(tag)?.id;
-      if (Platform.isIOS) return MiFareIos.from(tag)?.identifier ?? Iso7816Ios.from(tag)?.identifier;
+      if (kIsWeb) return null;
+      if (defaultTargetPlatform == TargetPlatform.android) return NfcTagAndroid.from(tag)?.id;
+      if (defaultTargetPlatform == TargetPlatform.iOS) return MiFareIos.from(tag)?.identifier ?? Iso7816Ios.from(tag)?.identifier;
     } catch (_) {}
     return null;
   }
