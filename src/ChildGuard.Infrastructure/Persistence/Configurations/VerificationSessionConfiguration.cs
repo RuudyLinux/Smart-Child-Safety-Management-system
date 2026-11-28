@@ -16,6 +16,7 @@ public class VerificationSessionConfiguration : IEntityTypeConfiguration<Verific
         b.HasIndex(x => new { x.StudentId, x.State });
         // A captured burst can be submitted once: NULLs (sessions with no live capture yet) do not collide.
         b.HasIndex(x => x.NeutralFrameHash).IsUnique();
+        b.HasIndex(x => x.DriverId);
 
         b.HasOne(x => x.Student)
             .WithMany()

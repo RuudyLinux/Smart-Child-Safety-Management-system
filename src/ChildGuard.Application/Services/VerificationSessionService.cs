@@ -65,6 +65,7 @@ public class VerificationSessionService : IVerificationSessionService
         if (student is null) return Result<VerificationSessionDto>.Failure("Student not found.");
         if (student.Status != RecordStatus.Active) return Result<VerificationSessionDto>.Failure("This student's record is no longer active.");
 
+        var owner = VerificationOwner.Admin(adminId);
         await _verifications.CloseOpenSessionsAsync(studentId, adminId, ct);
         var now = Now;
         var session = new VerificationSession
@@ -84,7 +85,41 @@ public class VerificationSessionService : IVerificationSessionService
             guardians.Add(new SessionGuardianDto(link.GuardianId, link.Guardian.FullName, link.Relationship, count > 0, count));
         }
 
-        await Log(FaceAuditLayer.Decision, "StartSession", "Opened", adminId, session, detail: $"guardians={guardians.Count}");
+        await Log(FaceAuditLayer.Decision, "StartSession", "Opened", owner, session, detail: $"guardians={guardians.Count}");
+        return Result<VerificationSessionDto>.Success(new VerificationSessionDto(
+            session.Id, studentId, student.FullName, session.ExpiresAt, _options.MaxLiveAttempts, guardians));
+    }
+
+    /// <summary>
+    /// Opens a session owned by a driver for one bus handover. Only the live head-turn path is available on it (there is
+    /// no identify / gallery step), and the guardians listed are the student's active, pickup-authorised guardians.
+    /// </summary>
+    public async Task<Result<VerificationSessionDto>> StartForDriverAsync(int studentId, int driverId, int tripHandoverId, CancellationToken ct = default)
+    {
+        var student = await _students.GetByIdAsync(studentId, ct);
+        if (student is null) return Result<VerificationSessionDto>.Failure("Student not found.");
+        if (student.Status != RecordStatus.Active) return Result<VerificationSessionDto>.Failure("This student's record is no longer active.");
+
+        var owner = VerificationOwner.Driver(driverId);
+        var now = Now;
+        var session = new VerificationSession
+        {
+            StudentId = studentId, DriverId = driverId, TripHandoverId = tripHandoverId, CreatedAt = now,
+            ExpiresAt = now + _options.SessionLifetime, State = VerificationSessionState.Open
+        };
+        await _verifications.AddSessionAsync(session, ct);
+        await _verifications.SaveChangesAsync(ct);
+
+        var guardians = new List<SessionGuardianDto>();
+        foreach (var link in await _students.GetAuthorizedGuardiansAsync(studentId, ct))
+        {
+            if (link.Guardian.Status != RecordStatus.Active) continue;
+            var refs = await _references.ListAsync(link.GuardianId, ct);
+            var count = refs.Succeeded ? refs.Value!.References.Count : 0;
+            guardians.Add(new SessionGuardianDto(link.GuardianId, link.Guardian.FullName, link.Relationship, count > 0, count));
+        }
+
+        await Log(FaceAuditLayer.Decision, "StartSession", "Opened", owner, session, detail: $"guardians={guardians.Count};handover={tripHandoverId}");
         return Result<VerificationSessionDto>.Success(new VerificationSessionDto(
             session.Id, studentId, student.FullName, session.ExpiresAt, _options.MaxLiveAttempts, guardians));
     }
@@ -94,13 +129,14 @@ public class VerificationSessionService : IVerificationSessionService
     public async Task<Result<VerificationAttemptResultDto>> IdentifyAsync(
         int sessionId, int adminId, SessionIdentifyRequest request, CancellationToken ct = default)
     {
-        var (session, error) = await LoadOpenAsync(sessionId, adminId, ct);
+        var owner = VerificationOwner.Admin(adminId);
+        var (session, error) = await LoadOpenAsync(sessionId, owner, ct);
         if (session is null) return Result<VerificationAttemptResultDto>.Failure(error!);
 
         var analysis = await _faces.AnalyzeImageAsync(request.ImageBase64, FaceImageAnalysisService.VerificationPurpose, ct);
         if (!analysis.Succeeded) return Result<VerificationAttemptResultDto>.Failure(analysis.Error ?? "Face service error.");
         var quality = FaceQualityPolicy.Assess(analysis.Value!);
-        await LogQuality(adminId, session, "Identify", quality);
+        await LogQuality(owner, session, "Identify", quality);
 
         if (!quality.Passed)
             return Result<VerificationAttemptResultDto>.Success(ToDto(
@@ -119,8 +155,8 @@ public class VerificationSessionService : IVerificationSessionService
         var decision = VerificationDecisionEngine.Decide(new(request.Source, quality.Quality, quality.FaceDetection,
             identity.Result, authorisation, LivenessResult.NotPerformed, _pickupOptions.RequireLiveness));
 
-        await LogIdentity(adminId, session, "Identify", identity, authorisation, match);
-        await Log(FaceAuditLayer.Liveness, "Identify", LivenessResult.NotPerformed.ToString(), adminId, session, match?.GuardianId,
+        await LogIdentity(owner, session, "Identify", identity, authorisation, match);
+        await Log(FaceAuditLayer.Liveness, "Identify", LivenessResult.NotPerformed.ToString(), owner, session, match?.GuardianId,
             $"source={request.Source}");
 
         int? verificationId = null;
@@ -146,7 +182,7 @@ public class VerificationSessionService : IVerificationSessionService
             session.Version++;
             await SaveSessionAsync(ct);
         }
-        await Log(FaceAuditLayer.Decision, "Identify", decision.Outcome.ToString(), adminId, session, match?.GuardianId,
+        await Log(FaceAuditLayer.Decision, "Identify", decision.Outcome.ToString(), owner, session, match?.GuardianId,
             verificationId is null ? null : $"verification={verificationId}");
 
         return Result<VerificationAttemptResultDto>.Success(ToDto(decision, quality, identity, authorisation, LivenessResult.NotPerformed,
@@ -155,9 +191,12 @@ public class VerificationSessionService : IVerificationSessionService
 
     // -------------------------------------------------------------- Challenge
 
-    public async Task<Result<LiveChallengeDto>> IssueChallengeAsync(int sessionId, int adminId, CancellationToken ct = default)
+    public Task<Result<LiveChallengeDto>> IssueChallengeAsync(int sessionId, int adminId, CancellationToken ct = default) =>
+        IssueChallengeAsync(sessionId, VerificationOwner.Admin(adminId), ct);
+
+    public async Task<Result<LiveChallengeDto>> IssueChallengeAsync(int sessionId, VerificationOwner owner, CancellationToken ct = default)
     {
-        var (session, error) = await LoadOpenAsync(sessionId, adminId, ct);
+        var (session, error) = await LoadOpenAsync(sessionId, owner, ct);
         if (session is null) return Result<LiveChallengeDto>.Failure(error!);
 
         var created = _challenges.Create();
@@ -172,17 +211,26 @@ public class VerificationSessionService : IVerificationSessionService
         try { await SaveSessionAsync(ct); }
         catch (ConcurrencyConflictException) { return Result<LiveChallengeDto>.Failure(SessionGoneMessage); }
 
-        await Log(FaceAuditLayer.Liveness, "ChallengeIssued", "Issued", adminId, session, detail: $"steps={session.ChallengeSteps}");
+        await Log(FaceAuditLayer.Liveness, "ChallengeIssued", "Issued", owner, session, detail: $"steps={session.ChallengeSteps}");
         return Result<LiveChallengeDto>.Success(new LiveChallengeDto(
             challenge.Token, challenge.Steps, session.ChallengeExpiresAt.Value, _options.MinFrames, _options.MaxFrames, _options.MinLiveSeconds));
     }
 
     // ------------------------------------------------------------- LiveVerify
 
+    public Task<Result<VerificationAttemptResultDto>> LiveVerifyAsync(
+        int sessionId, int adminId, LiveVerifyRequest request, CancellationToken ct = default) =>
+        LiveVerifyAsync(sessionId, VerificationOwner.Admin(adminId), request, ct);
+
+    /// <summary>
+    /// For an admin owner a full pass creates the pending verification the desk approves. For a driver owner it creates
+    /// nothing: the bus handover records the outcome and commits the checkpoint itself, and a live-person check is always
+    /// required, whatever Verification:RequireLiveness says.
+    /// </summary>
     public async Task<Result<VerificationAttemptResultDto>> LiveVerifyAsync(
-        int sessionId, int adminId, LiveVerifyRequest request, CancellationToken ct = default)
+        int sessionId, VerificationOwner owner, LiveVerifyRequest request, CancellationToken ct = default)
     {
-        var (session, error) = await LoadOpenAsync(sessionId, adminId, ct);
+        var (session, error) = await LoadOpenAsync(sessionId, owner, ct);
         if (session is null) return Result<VerificationAttemptResultDto>.Failure(error!);
 
         if (request.Frames.Count < _options.MinFrames || request.Frames.Count > _options.MaxFrames)
@@ -194,13 +242,13 @@ public class VerificationSessionService : IVerificationSessionService
         if (session.ChallengeTokenHash is null || session.ChallengeConsumedAt is not null
             || !CryptographicOperations.FixedTimeEquals(Encoding.ASCII.GetBytes(Sha256Hex(request.ChallengeToken ?? "")), Encoding.ASCII.GetBytes(session.ChallengeTokenHash)))
         {
-            await Log(FaceAuditLayer.Liveness, "LiveVerify", "Rejected", adminId, session,
+            await Log(FaceAuditLayer.Liveness, "LiveVerify", "Rejected", owner, session,
                 detail: session.ChallengeConsumedAt is not null ? "token reused" : "token not valid");
             return Result<VerificationAttemptResultDto>.Failure(ChallengeUsedMessage);
         }
         if (now > session.ChallengeExpiresAt)
         {
-            await Log(FaceAuditLayer.Liveness, "LiveVerify", "Rejected", adminId, session, detail: "challenge expired");
+            await Log(FaceAuditLayer.Liveness, "LiveVerify", "Rejected", owner, session, detail: "challenge expired");
             return Result<VerificationAttemptResultDto>.Failure(ChallengeExpiredMessage);
         }
 
@@ -209,7 +257,7 @@ public class VerificationSessionService : IVerificationSessionService
         try { await SaveSessionAsync(ct); }
         catch (ConcurrencyConflictException)
         {
-            await Log(FaceAuditLayer.Liveness, "LiveVerify", "Rejected", adminId, session, detail: "token used concurrently");
+            await Log(FaceAuditLayer.Liveness, "LiveVerify", "Rejected", owner, session, detail: "token used concurrently");
             return Result<VerificationAttemptResultDto>.Failure(ChallengeUsedMessage);
         }
 
@@ -258,18 +306,23 @@ public class VerificationSessionService : IVerificationSessionService
         }
 
         var decision = VerificationDecisionEngine.Decide(new(CaptureSource.Webcam, quality.Quality, quality.FaceDetection,
-            identity?.Result, authorised.Authorisation, liveness.Result, _pickupOptions.RequireLiveness));
+            identity?.Result, authorised.Authorisation, liveness.Result, owner.IsDriver || _pickupOptions.RequireLiveness));
 
-        await LogQuality(adminId, session, "LiveVerify", quality);
-        if (identity is not null) await LogIdentity(adminId, session, "LiveVerify", identity, authorised.Authorisation, authorised.Match);
-        await Log(FaceAuditLayer.Liveness, "LiveVerify", liveness.Result.ToString(), adminId, session, authorised.Match?.GuardianId,
+        await LogQuality(owner, session, "LiveVerify", quality);
+        if (identity is not null) await LogIdentity(owner, session, "LiveVerify", identity, authorised.Authorisation, authorised.Match);
+        await Log(FaceAuditLayer.Liveness, "LiveVerify", liveness.Result.ToString(), owner, session, authorised.Match?.GuardianId,
             $"reasons={string.Join(',', liveness.Reasons)};passive={a.Passive.Mean:0.00};steps={session.ChallengeSteps}");
 
         int? verificationId = null;
         DateTime? expiresAt = null;
         var reasons = (identity?.Reasons ?? []).Concat(liveness.Reasons).Distinct().ToList();
 
-        if (decision.PickupEligible)
+        if (decision.PickupEligible && owner.IsDriver)
+        {
+            session.State = VerificationSessionState.Completed;
+            session.FailedLiveAttempts--;
+        }
+        else if (decision.PickupEligible)
         {
             var record = NewRecord(session, authorised.Match!, identity!, quality, liveness.Result, liveness.Score, CaptureSource.Webcam, authorised.Authorisation, true, reasons);
             await _verifications.AddVerificationAsync(record, ct);
@@ -284,7 +337,7 @@ public class VerificationSessionService : IVerificationSessionService
         {
             // A recognised guardian whose liveness failed, or who is not authorised, leaves a visible, non-approvable
             // record (it can only be rejected), so the log shows the attempt.
-            if (identity?.Result == IdentityResult.Match
+            if (!owner.IsDriver && identity?.Result == IdentityResult.Match
                 && decision.Outcome is DecisionOutcome.LivenessFailed or DecisionOutcome.Unauthorised && authorised.Match is not null)
             {
                 var record = NewRecord(session, authorised.Match, identity, quality, liveness.Result, liveness.Score, CaptureSource.Webcam, authorised.Authorisation, false, reasons);
@@ -301,10 +354,10 @@ public class VerificationSessionService : IVerificationSessionService
         catch (ConcurrencyConflictException)
         {
             // Also raised for the unique neutral-frame hash: the backstop against a racing replay of the same capture.
-            await Log(FaceAuditLayer.Liveness, "LiveVerify", "Rejected", adminId, session, detail: "capture reused");
+            await Log(FaceAuditLayer.Liveness, "LiveVerify", "Rejected", owner, session, detail: "capture reused");
             return Result<VerificationAttemptResultDto>.Failure(ChallengeUsedMessage);
         }
-        await Log(FaceAuditLayer.Decision, "LiveVerify", decision.Outcome.ToString(), adminId, session, authorised.Match?.GuardianId,
+        await Log(FaceAuditLayer.Decision, "LiveVerify", decision.Outcome.ToString(), owner, session, authorised.Match?.GuardianId,
             verificationId is null ? null : $"verification={verificationId}");
 
         var failureMessages = decision.Outcome == DecisionOutcome.LivenessFailed
@@ -385,13 +438,13 @@ public class VerificationSessionService : IVerificationSessionService
             verificationId, expiresAt, Math.Max(0, _options.MaxLiveAttempts - session.FailedLiveAttempts));
     }
 
-    private async Task<(VerificationSession? Session, string? Error)> LoadOpenAsync(int sessionId, int adminId, CancellationToken ct)
+    private async Task<(VerificationSession? Session, string? Error)> LoadOpenAsync(int sessionId, VerificationOwner owner, CancellationToken ct)
     {
         var session = await _verifications.GetSessionAsync(sessionId, ct);
-        // Another admin's session is reported exactly like a missing one.
-        if (session is null || session.CreatedByAdminId != adminId)
+        // Another admin's (or driver's) session is reported exactly like a missing one.
+        if (session is null || !owner.Owns(session))
         {
-            await _audit.WriteAsync(new FaceAuditEntry(FaceAuditLayer.Access, "Session", "Denied", FaceActor.Admin(adminId), SessionId: sessionId));
+            await _audit.WriteAsync(new FaceAuditEntry(FaceAuditLayer.Access, "Session", "Denied", owner.Actor, SessionId: sessionId));
             return (null, SessionGoneMessage);
         }
         if (session.State != VerificationSessionState.Open) return (null, SessionGoneMessage);
@@ -400,7 +453,7 @@ public class VerificationSessionService : IVerificationSessionService
             session.State = VerificationSessionState.Expired;
             session.Version++;
             try { await SaveSessionAsync(ct); } catch (ConcurrencyConflictException) { /* someone else already ended it */ }
-            await Log(FaceAuditLayer.Decision, "Session", "Expired", adminId, session);
+            await Log(FaceAuditLayer.Decision, "Session", "Expired", owner, session);
             return (null, "This verification session expired. Start again.");
         }
         return (session, null);
@@ -408,23 +461,23 @@ public class VerificationSessionService : IVerificationSessionService
 
     private Task SaveSessionAsync(CancellationToken ct) => _verifications.SaveChangesAsync(ct);
 
-    private Task Log(FaceAuditLayer layer, string action, string outcome, int adminId, VerificationSession session, int? guardianId = null, string? detail = null) =>
-        _audit.WriteAsync(new FaceAuditEntry(layer, action, outcome, FaceActor.Admin(adminId), StudentId: session.StudentId,
+    private Task Log(FaceAuditLayer layer, string action, string outcome, VerificationOwner owner, VerificationSession session, int? guardianId = null, string? detail = null) =>
+        _audit.WriteAsync(new FaceAuditEntry(layer, action, outcome, owner.Actor, StudentId: session.StudentId,
             GuardianId: guardianId, SessionId: session.Id, Detail: detail));
 
-    private async Task LogQuality(int adminId, VerificationSession session, string action, QualityAssessment quality)
+    private async Task LogQuality(VerificationOwner owner, VerificationSession session, string action, QualityAssessment quality)
     {
         var detail = $"issues={string.Join(',', quality.Issues)}";
-        await Log(FaceAuditLayer.Quality, action, quality.Quality.ToString(), adminId, session, detail: detail);
-        await Log(FaceAuditLayer.Detection, action, quality.FaceDetection.ToString(), adminId, session, detail: $"faces={quality.FaceCount}");
+        await Log(FaceAuditLayer.Quality, action, quality.Quality.ToString(), owner, session, detail: detail);
+        await Log(FaceAuditLayer.Detection, action, quality.FaceDetection.ToString(), owner, session, detail: $"faces={quality.FaceCount}");
     }
 
-    private async Task LogIdentity(int adminId, VerificationSession session, string action, IdentityAssessment identity,
+    private async Task LogIdentity(VerificationOwner owner, VerificationSession session, string action, IdentityAssessment identity,
         AuthorisationResult authorisation, Candidate? match)
     {
-        await Log(FaceAuditLayer.Identity, action, identity.Result.ToString(), adminId, session, match?.GuardianId,
+        await Log(FaceAuditLayer.Identity, action, identity.Result.ToString(), owner, session, match?.GuardianId,
             $"score={identity.Score:0.000};threshold={identity.Threshold:0.00};reasons={string.Join(',', identity.Reasons)}");
-        await Log(FaceAuditLayer.Authorisation, action, authorisation.ToString(), adminId, session, match?.GuardianId);
+        await Log(FaceAuditLayer.Authorisation, action, authorisation.ToString(), owner, session, match?.GuardianId);
     }
 
     private static string Sha256Hex(string text) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(text))).ToLowerInvariant();

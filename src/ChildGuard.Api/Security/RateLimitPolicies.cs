@@ -8,4 +8,6 @@ public static class RateLimitPolicies
     public const string RfidScan = "rfid-scan";
     public const string FaceAnalyze = "face-analyze";
     public const string LiveVerify = "live-verify";
+    public const string Location = "location";
+    public const string Emergency = "emergency";
 }

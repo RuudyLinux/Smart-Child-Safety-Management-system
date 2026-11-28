@@ -56,7 +56,8 @@ public class JourneyRepository : IJourneyRepository
         await _db.JourneyEvents.AddAsync(journeyEvent, ct);
 
     public Task<StudentBusAssignment?> GetActiveBusAssignmentAsync(int studentId, CancellationToken ct = default) =>
-        _db.StudentBusAssignments.AsNoTracking()
+        // Stops are loaded for the driver handover rules (student's own pickup / drop-off stop); fresh, never cached.
+        _db.StudentBusAssignments.AsNoTracking().Include(a => a.PickupStop).Include(a => a.DropStop)
             .Where(a => a.StudentId == studentId && a.Status == RecordStatus.Active)
             .OrderByDescending(a => a.AssignedAt)
             .FirstOrDefaultAsync(ct);

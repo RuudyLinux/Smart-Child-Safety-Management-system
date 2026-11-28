@@ -1,0 +1,87 @@
+@model List<EmergencyDto>
+@using ChildGuard.AdminWeb.Controllers
+@{
+    var inv = System.Globalization.CultureInfo.InvariantCulture;
+}
+
+<div class="cg-page-head">
+    <div class="cg-page-head__text">
+        <nav class="cg-breadcrumb" style="margin-bottom:6px">
+            <a href="/BusTrips">@await Html.PartialAsync("_Icon", "arrow-left") Back to bus trips</a>
+        </nav>
+        <h1 class="cg-page-head__title">Bus emergencies</h1>
+        <p class="cg-page-head__sub">Reported by drivers from the driver app. Every active administrator is emailed at once. Acknowledge to show the driver the school is handling it, then resolve with what was done.</p>
+    </div>
+</div>
+
+@if (ViewBag.LoadError is string loadError)
+{
+    <div class="cg-alert cg-alert--danger" role="alert">
+        <span class="cg-alert__icon">@await Html.PartialAsync("_Icon", "alert-circle")</span>
+        <div class="cg-alert__body">@loadError</div>
+    </div>
+}
+
+@if (Model.Count == 0)
+{
+    <section class="cg-card">
+        @await Html.PartialAsync("_EmptyState", ("shield-check", "No emergencies reported", "Emergencies reported by drivers appear here and as a red banner on every page.", (string?)null, (string?)null))
+    </section>
+}
+
+@foreach (var e in Model)
+{
+    var (c, l) = e.Status switch
+    {
+        EmergencyStatus.Open => ("danger", "Not acknowledged"),
+        EmergencyStatus.Acknowledged => ("warning", "Being handled"),
+        _ => ("neutral", "Resolved")
+    };
+    <section class="cg-card" id="emergency-@e.EmergencyId" data-emergency="@e.EmergencyId" data-emergency-status="@e.Status">
+        <div class="cg-card__head">
+            <div>
+                <h2 class="cg-card__title">@await Html.PartialAsync("_Icon", "alert-octagon") @BusTripsController.EmergencyLabel(e.Type) · Bus @e.BusNumber</h2>
+                <div class="cg-card__sub">Reported @e.ReceivedAt.ToSchoolTime().ToString("d MMM yyyy, HH:mm:ss")</div>
+            </div>
+            <span class="cg-badge cg-badge--@c"><span class="cg-badge__dot"></span>@l</span>
+        </div>
+        <div class="cg-card__body">
+            <dl class="cg-deflist">
+                <dt>Driver</dt><dd>@e.DriverName@(e.DriverPhone is null ? "" : " · ")@if (e.DriverPhone is not null) { <a class="cg-mono" href="tel:@e.DriverPhone">@e.DriverPhone</a> }</dd>
+                <dt>Bus</dt><dd>@e.BusNumber@(e.RegistrationNumber is null ? "" : $" ({e.RegistrationNumber})")@if (e.TripId is int t) { <text> · </text><a href="/BusTrips/Trip/@t">@(e.TripDirection == TripDirection.FromSchool ? "afternoon trip" : "morning trip")</a> } else { <text> · no trip open</text> }</dd>
+                <dt>Position</dt>
+                <dd>
+                    @if (e.Latitude is double lat && e.Longitude is double lon)
+                    {
+                        <span class="cg-mono">@lat.ToString("0.000000", inv), @lon.ToString("0.000000", inv)</span>
+                        <text> · </text><a href="https://www.openstreetmap.org/?mlat=@lat.ToString("0.000000", inv)&amp;mlon=@lon.ToString("0.000000", inv)#map=17/@lat.ToString("0.000000", inv)/@lon.ToString("0.000000", inv)" target="_blank" rel="noopener">Open in OpenStreetMap</a>
+                        @if (e.LocationSource == "LastTripFix") { <div class="cg-text-sm">Last GPS position of the trip (the phone sent none)@(e.LocationRecordedAt is DateTime at ? $", {at.ToSchoolTime():HH:mm}" : "").</div> }
+                    }
+                    else { <text>Not available</text> }
+                </dd>
+                <dt>What the driver wrote</dt><dd>@(e.Description ?? "—")</dd>
+                <dt>Alerts sent</dt>
+                <dd>@e.AdminEmailsSent admin email@(e.AdminEmailsSent == 1 ? "" : "s")@if (e.AdminEmailsFailed > 0) { <strong style="color:var(--cg-danger-text)"> · @e.AdminEmailsFailed failed</strong> } · @e.GuardiansNotified guardian@(e.GuardiansNotified == 1 ? "" : "s") of students on the bus</dd>
+                @if (e.AcknowledgedAt is DateTime ack) { <dt>Acknowledged</dt><dd>@ack.ToSchoolTime().ToString("HH:mm:ss")</dd> }
+                @if (e.ResolvedAt is DateTime res) { <dt>Resolved</dt><dd>@res.ToSchoolTime().ToString("d MMM, HH:mm") — @e.Resolution</dd> }
+            </dl>
+            @if (e.Status != EmergencyStatus.Resolved)
+            {
+                <div class="cg-row cg-row--wrap" style="gap:8px;margin-top:12px;align-items:flex-start">
+                    @if (e.Status == EmergencyStatus.Open)
+                    {
+                        <form action="/BusTrips/AcknowledgeEmergency/@e.EmergencyId" method="post">
+                            @Html.AntiForgeryToken()
+                            <button class="cg-btn cg-btn--primary" type="submit" data-acknowledge>Acknowledge</button>
+                        </form>
+                    }
+                    <form class="cg-row" style="gap:6px;flex:1;min-width:260px" action="/BusTrips/ResolveEmergency/@e.EmergencyId" method="post">
+                        @Html.AntiForgeryToken()
+                        <input class="cg-input" name="resolution" minlength="5" maxlength="1000" required placeholder="What was done (ambulance called, parents informed, replacement bus…)" aria-label="Resolution" />
+                        <button class="cg-btn cg-btn--secondary" type="submit" data-resolve>Resolve</button>
+                    </form>
+                </div>
+            }
+        </div>
+    </section>
+}

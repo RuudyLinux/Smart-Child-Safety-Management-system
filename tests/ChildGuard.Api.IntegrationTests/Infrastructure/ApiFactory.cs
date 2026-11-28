@@ -101,7 +101,13 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         ["RateLimiting__RfidScanPerMinute"] = "100000",
         ["RateLimiting__FaceAnalyzePerMinute"] = "100000",
         ["RateLimiting__LiveVerifyPerMinute"] = "100000",
+        ["RateLimiting__LocationPerMinute"] = "100000",
+        // The GPS monitor is exercised directly in tests; a timer would race them.
+        ["ParentTracking__MonitorSeconds"] = "0",
         ["Verification__RequireLiveness"] = "false",
+        // Most suites drive journeys through the fixed scanner endpoint, including bus checkpoints. The production
+        // default (true: bus checkpoints only through the driver app) is covered by DriverTripApiTests' own factory.
+        ["Transport__RequireDriverVerification"] = "false",
         // Process-wide env vars outlive a factory, so unencrypted is stated explicitly each time.
         ["Biometrics__EncryptionKey"] = "",
     };

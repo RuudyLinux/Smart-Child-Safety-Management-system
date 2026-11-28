@@ -118,6 +118,17 @@ public class GuardianMeController : ControllerBase
         return detail is null ? Forbid() : Ok(detail);
     }
 
+    /// <summary>
+    /// The child's bus right now: bus, driver, route and stops, the trip, and (only while the trip is open) the bus
+    /// position, GPS status and an arrival estimate for the child's own stop.
+    /// </summary>
+    [HttpGet("students/{studentId:int}/bus-live")]
+    public async Task<IActionResult> BusLive(int studentId, [FromServices] IParentTrackingService tracking, CancellationToken ct)
+    {
+        var live = await tracking.GetLiveAsync(this.GetUserId(), studentId, ct);
+        return live is null ? Forbid() : Ok(live);
+    }
+
     [HttpGet("students/{studentId:int}/report")]
     public async Task<IActionResult> GetStudentReport(
         int studentId, [FromQuery] DateOnly? from, [FromQuery] DateOnly? to, CancellationToken ct)

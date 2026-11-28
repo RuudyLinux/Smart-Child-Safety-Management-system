@@ -19,6 +19,11 @@ public class RouteStop
     public TimeOnly? PickupTime { get; set; }
     /// <summary>Scheduled afternoon drop-off time at this stop (school-local).</summary>
     public TimeOnly? DropTime { get; set; }
+    /// <summary>School stops allow RFID-only checkpoints on a trip; every other stop needs a live guardian face.</summary>
+    public RouteStopKind Kind { get; set; } = RouteStopKind.Regular;
+    /// <summary>Stop position (WGS 84), for stop arrival and arrival estimates. Optional.</summary>
+    public double? Latitude { get; set; }
+    public double? Longitude { get; set; }
     public RecordStatus Status { get; set; } = RecordStatus.Active;
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 }

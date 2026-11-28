@@ -42,6 +42,14 @@ public class ChildGuardDbContext : DbContext
     public DbSet<RouteStop> RouteStops => Set<RouteStop>();
     public DbSet<SchoolTimingSettings> SchoolTimingSettings => Set<SchoolTimingSettings>();
     public DbSet<SchoolCalendarDay> SchoolCalendarDays => Set<SchoolCalendarDay>();
+    public DbSet<BusTrip> BusTrips => Set<BusTrip>();
+    public DbSet<TripHandover> TripHandovers => Set<TripHandover>();
+    public DbSet<TripDiscrepancy> TripDiscrepancies => Set<TripDiscrepancy>();
+    public DbSet<DriverDevice> DriverDevices => Set<DriverDevice>();
+    public DbSet<DriverActivationCode> DriverActivationCodes => Set<DriverActivationCode>();
+    public DbSet<BusLocationPoint> BusLocationPoints => Set<BusLocationPoint>();
+    public DbSet<TripAlert> TripAlerts => Set<TripAlert>();
+    public DbSet<BusEmergency> BusEmergencies => Set<BusEmergency>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -94,6 +102,11 @@ public class ChildGuardDbContext : DbContext
         // Same one-active-assignment key as MySQL, in PostgreSQL's identifier quoting.
         modelBuilder.Entity<StudentBusAssignment>().Property(x => x.ActiveStudentKey)
             .HasComputedColumnSql("CASE WHEN \"Status\" = 1 THEN \"StudentId\" ELSE NULL END", stored: true);
+        // One open trip per bus and per driver: same expressions as MySQL, PostgreSQL quoting.
+        modelBuilder.Entity<BusTrip>().Property(x => x.OpenBusKey)
+            .HasComputedColumnSql("CASE WHEN \"State\" IN (1, 2) THEN \"BusId\" ELSE NULL END", stored: true);
+        modelBuilder.Entity<BusTrip>().Property(x => x.OpenDriverKey)
+            .HasComputedColumnSql("CASE WHEN \"State\" IN (1, 2) THEN \"DriverId\" ELSE NULL END", stored: true);
     }
 
     /// <summary>

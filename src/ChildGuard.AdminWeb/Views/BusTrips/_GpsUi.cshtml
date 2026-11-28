@@ -1,0 +1,12 @@
+@model TripLocationDto?
+@{
+    // GPS status, always with a word. Only good fixes count as the position.
+    var (c, l) = Model?.Status switch
+    {
+        TripGpsStatus.Live => ("success", "GPS live"),
+        TripGpsStatus.Stale => ("warning", "GPS stale"),
+        TripGpsStatus.Ended => ("neutral", "Trip ended"),
+        _ => ("neutral", "No GPS yet")
+    };
+}
+<span class="cg-badge cg-badge--@c" data-gps-status="@(Model?.Status.ToString() ?? "Unknown")"><span class="cg-badge__dot"></span>@l</span>

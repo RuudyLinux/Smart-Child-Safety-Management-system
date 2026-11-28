@@ -6,6 +6,7 @@ using ChildGuard.Api.Security;
 using ChildGuard.Application.Interfaces;
 using ChildGuard.Domain.Enums;
 using ChildGuard.Infrastructure;
+using ChildGuard.Infrastructure.Identity;
 using FluentValidation;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
@@ -83,6 +84,12 @@ builder.Services.AddAuthentication(options =>
                     .GetByIdAsync(userId, context.HttpContext.RequestAborted))?.Status,
                 nameof(AppRole.Admin) => (await services.GetRequiredService<IAdminRepository>()
                     .GetByIdAsync(userId, context.HttpContext.RequestAborted))?.Status,
+                // A driver token is bound to one activated phone: it dies with the device, the driver's
+                // sign-in switch or the driver record.
+                nameof(AppRole.Driver) => int.TryParse(context.Principal?.FindFirstValue(JwtTokenGenerator.DeviceClaim), out var deviceId)
+                    && await services.GetRequiredService<IDriverAuthService>()
+                        .IsSessionValidAsync(userId, deviceId, context.HttpContext.RequestAborted)
+                    ? RecordStatus.Active : null,
                 _ => null
             };
 
@@ -100,6 +107,7 @@ builder.Services.AddAuthentication(options =>
 builder.Services.AddAuthorizationBuilder()
     .AddPolicy("AdminOnly", p => p.RequireRole("Admin"))
     .AddPolicy("GuardianOnly", p => p.RequireRole("Guardian"))
+    .AddPolicy("DriverOnly", p => p.RequireRole("Driver"))
     .AddPolicy("AdminOrDevice", p => p
         .AddAuthenticationSchemes(JwtBearerDefaults.AuthenticationScheme, ApiKeyAuthenticationHandler.SchemeName)
         .RequireAssertion(ctx => ctx.User.IsInRole("Admin") || ctx.User.HasClaim("scanner", "device")));
@@ -130,6 +138,10 @@ builder.Services.AddRateLimiter(options =>
     options.AddPolicy(RateLimitPolicies.FaceAnalyze, PerIdentityFixedWindow(limits.GetValue("FaceAnalyzePerMinute", 60), TimeSpan.FromMinutes(1)));
     // A live check is a heavy multi-frame analysis, so it is metered tighter than single-image checks.
     options.AddPolicy(RateLimitPolicies.LiveVerify, PerIdentityFixedWindow(limits.GetValue("LiveVerifyPerMinute", 20), TimeSpan.FromMinutes(1)));
+    // The app uploads a batch about every 30 s; this leaves room for catching up after a lost connection.
+    options.AddPolicy(RateLimitPolicies.Location, PerIdentityFixedWindow(limits.GetValue("LocationPerMinute", 30), TimeSpan.FromMinutes(1)));
+    // Generous: a driver in trouble retries; resends are idempotent. It only stops floods.
+    options.AddPolicy(RateLimitPolicies.Emergency, PerIdentityFixedWindow(limits.GetValue("EmergencyPerMinute", 20), TimeSpan.FromMinutes(1)));
 });
 
 builder.Services.AddCors(options =>
