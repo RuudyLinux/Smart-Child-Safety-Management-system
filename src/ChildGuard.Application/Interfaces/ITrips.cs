@@ -46,8 +46,33 @@ public interface ITripRepository
     Task<TripDiscrepancy?> GetDiscrepancyAsync(int discrepancyId, CancellationToken ct = default);
     Task<List<TripDiscrepancy>> ListUnresolvedDiscrepanciesAsync(CancellationToken ct = default);
 
+    // ---- parent tracking
+    /// <summary>A bus with its driver, route and route stops.</summary>
+    Task<Bus?> GetBusAsync(int busId, CancellationToken ct = default);
+    /// <summary>The bus's open trip, or else its latest trip on that school date.</summary>
+    Task<BusTrip?> GetCurrentOrLatestTripAsync(int busId, DateOnly serviceDate, CancellationToken ct = default);
+    Task<List<BusTrip>> ListOpenTripsAsync(CancellationToken ct = default);
+    Task<bool> HasAlertAsync(int tripId, Domain.Enums.TripAlertKind kind, int? studentId, int? stopId, CancellationToken ct = default);
+    Task AddAlertAsync(TripAlert alert, CancellationToken ct = default);
+
     /// <summary>Throws <see cref="ConcurrencyConflictException"/> when a version token or unique key refused the write.</summary>
     Task SaveChangesAsync(CancellationToken ct = default);
+}
+
+/// <summary>
+/// Parent side of bus tracking: a guardian's view of their own child's bus, and the alerts raised from trip data
+/// (trip started / ended, bus approaching the stop, GPS interrupted). Alerts come only from data the server stored.
+/// </summary>
+public interface IParentTrackingService
+{
+    /// <summary>Null when the guardian is not linked to the student.</summary>
+    Task<BusLiveDto?> GetLiveAsync(int guardianId, int studentId, CancellationToken ct = default);
+    Task OnTripStartedAsync(BusTrip trip, CancellationToken ct = default);
+    Task OnTripEndedAsync(BusTrip trip, CancellationToken ct = default);
+    /// <summary>After new good fixes were stored: approach alerts, and the end of a GPS interruption.</summary>
+    Task OnLocationsAsync(BusTrip trip, CancellationToken ct = default);
+    /// <summary>Periodic check of open trips for GPS interruptions. Returns how many trips were alerted.</summary>
+    Task<int> CheckGpsAsync(CancellationToken ct = default);
 }
 
 /// <summary>

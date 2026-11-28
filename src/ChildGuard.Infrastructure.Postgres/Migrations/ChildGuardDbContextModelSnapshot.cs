@@ -304,6 +304,9 @@ namespace ChildGuard.Infrastructure.Postgres.Migrations
                     b.Property<DateTime?>("EndedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<DateTime?>("GpsInterruptedAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<int>("OnboardAtEnd")
                         .HasColumnType("integer");
 
@@ -1877,6 +1880,37 @@ namespace ChildGuard.Infrastructure.Postgres.Migrations
                     b.ToTable("TransportAuditEntries", (string)null);
                 });
 
+            modelBuilder.Entity("ChildGuard.Domain.Entities.TripAlert", b =>
+                {
+                    b.Property<int>("TripAlertId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("TripAlertId"));
+
+                    b.Property<int>("BusTripId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("Kind")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("RouteStopId")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("StudentId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("TripAlertId");
+
+                    b.HasIndex("BusTripId", "Kind", "StudentId", "RouteStopId")
+                        .IsUnique();
+
+                    b.ToTable("TripAlerts");
+                });
+
             modelBuilder.Entity("ChildGuard.Domain.Entities.TripDiscrepancy", b =>
                 {
                     b.Property<int>("TripDiscrepancyId")
@@ -2733,6 +2767,17 @@ namespace ChildGuard.Infrastructure.Postgres.Migrations
                         .IsRequired();
 
                     b.Navigation("Authorization");
+                });
+
+            modelBuilder.Entity("ChildGuard.Domain.Entities.TripAlert", b =>
+                {
+                    b.HasOne("ChildGuard.Domain.Entities.BusTrip", "Trip")
+                        .WithMany()
+                        .HasForeignKey("BusTripId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Trip");
                 });
 
             modelBuilder.Entity("ChildGuard.Domain.Entities.TripDiscrepancy", b =>

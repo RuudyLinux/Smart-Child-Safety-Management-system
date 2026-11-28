@@ -104,3 +104,14 @@ public class BusLocationPointConfiguration : IEntityTypeConfiguration<BusLocatio
         b.HasOne(x => x.Bus).WithMany().HasForeignKey(x => x.BusId).OnDelete(DeleteBehavior.Restrict);
     }
 }
+
+public class TripAlertConfiguration : IEntityTypeConfiguration<TripAlert>
+{
+    public void Configure(EntityTypeBuilder<TripAlert> b)
+    {
+        b.HasKey(x => x.TripAlertId);
+        // One approach alert per trip, student and stop (GPS alerts have no student/stop: NULLs never collide).
+        b.HasIndex(x => new { x.BusTripId, x.Kind, x.StudentId, x.RouteStopId }).IsUnique();
+        b.HasOne(x => x.Trip).WithMany().HasForeignKey(x => x.BusTripId).OnDelete(DeleteBehavior.Restrict);
+    }
+}

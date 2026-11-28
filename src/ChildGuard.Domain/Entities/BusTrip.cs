@@ -25,6 +25,8 @@ public class BusTrip
     public DateTime? EndedAt { get; set; }
     /// <summary>Students the records still showed on board when the trip ended.</summary>
     public int OnboardAtEnd { get; set; }
+    /// <summary>Set when guardians were told the bus GPS stopped; cleared by the next good fix.</summary>
+    public DateTime? GpsInterruptedAt { get; set; }
 
     /// <summary>Database-computed: BusId while Active or Paused, else null. Unique: one open trip per bus.</summary>
     public int? OpenBusKey { get; private set; }

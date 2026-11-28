@@ -176,7 +176,9 @@ public enum NotificationType
     Attendance = 1,
     Journey = 2,
     PickupVerification = 3,
-    General = 4
+    General = 4,
+    /// <summary>Bus trip started or ended, bus approaching the stop, GPS interrupted.</summary>
+    Transport = 5
 }
 
 public enum AppRole
@@ -370,4 +372,13 @@ public enum TripGpsStatus
     Stale = 2,
     /// <summary>The trip is completed.</summary>
     Ended = 3
+}
+
+/// <summary>A parent alert raised from trip data. Logged so each is sent only once.</summary>
+public enum TripAlertKind
+{
+    /// <summary>The bus came within the approach radius of the student's stop.</summary>
+    ApproachingStop = 1,
+    /// <summary>No good GPS fix for longer than the stale limit during an open trip.</summary>
+    GpsInterrupted = 2
 }

@@ -20,9 +20,12 @@ public class TripService : ITripService
     private readonly ISchoolScheduleProvider _schedule;
     private readonly SchoolClock _clock;
     private readonly IAuditTrail _audit;
+    private readonly IParentTrackingService? _parents;
 
-    public TripService(ITripRepository trips, ISchoolScheduleProvider schedule, SchoolClock clock, IAuditTrail? audit = null)
+    public TripService(ITripRepository trips, ISchoolScheduleProvider schedule, SchoolClock clock, IAuditTrail? audit = null,
+        IParentTrackingService? parents = null)
     {
+        _parents = parents;
         _trips = trips;
         _schedule = schedule;
         _clock = clock;
@@ -82,6 +85,7 @@ public class TripService : ITripService
         {
             return Result<TripDto>.Failure(LostRace);
         }
+        if (_parents is not null) await _parents.OnTripStartedAsync(trip, ct);
         return Result<TripDto>.Success(await ToDtoAsync(trip, ct));
     }
 
@@ -116,6 +120,7 @@ public class TripService : ITripService
             onboard.Count == 0 ? "Trip ended" : $"Trip ended with {onboard.Count} student(s) still recorded on board"));
         try { await _trips.SaveChangesAsync(ct); }
         catch (ConcurrencyConflictException) { return Result<TripDto>.Failure("This trip was changed at the same moment. Reload and try again."); }
+        if (_parents is not null) await _parents.OnTripEndedAsync(trip, ct);
         return Result<TripDto>.Success(await ToDtoAsync(trip, ct));
     }
 
