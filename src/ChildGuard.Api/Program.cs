@@ -6,6 +6,7 @@ using ChildGuard.Api.Security;
 using ChildGuard.Application.Interfaces;
 using ChildGuard.Domain.Enums;
 using ChildGuard.Infrastructure;
+using ChildGuard.Infrastructure.Identity;
 using FluentValidation;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
@@ -83,6 +84,12 @@ builder.Services.AddAuthentication(options =>
                     .GetByIdAsync(userId, context.HttpContext.RequestAborted))?.Status,
                 nameof(AppRole.Admin) => (await services.GetRequiredService<IAdminRepository>()
                     .GetByIdAsync(userId, context.HttpContext.RequestAborted))?.Status,
+                // A driver token is bound to one activated phone: it dies with the device, the driver's
+                // sign-in switch or the driver record.
+                nameof(AppRole.Driver) => int.TryParse(context.Principal?.FindFirstValue(JwtTokenGenerator.DeviceClaim), out var deviceId)
+                    && await services.GetRequiredService<IDriverAuthService>()
+                        .IsSessionValidAsync(userId, deviceId, context.HttpContext.RequestAborted)
+                    ? RecordStatus.Active : null,
                 _ => null
             };
 
@@ -100,6 +107,7 @@ builder.Services.AddAuthentication(options =>
 builder.Services.AddAuthorizationBuilder()
     .AddPolicy("AdminOnly", p => p.RequireRole("Admin"))
     .AddPolicy("GuardianOnly", p => p.RequireRole("Guardian"))
+    .AddPolicy("DriverOnly", p => p.RequireRole("Driver"))
     .AddPolicy("AdminOrDevice", p => p
         .AddAuthenticationSchemes(JwtBearerDefaults.AuthenticationScheme, ApiKeyAuthenticationHandler.SchemeName)
         .RequireAssertion(ctx => ctx.User.IsInRole("Admin") || ctx.User.HasClaim("scanner", "device")));
