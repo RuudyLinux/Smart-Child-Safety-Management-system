@@ -32,5 +32,9 @@ public class JourneyEvent
     public int? StudentBusAssignmentId { get; set; }
     public StudentBusAssignment? StudentBusAssignment { get; set; }
 
+    /// <summary>The bus trip a driver recorded this checkpoint on. Null for gate scans and desk pickups.</summary>
+    public int? BusTripId { get; set; }
+    public BusTrip? Trip { get; set; }
+
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 }

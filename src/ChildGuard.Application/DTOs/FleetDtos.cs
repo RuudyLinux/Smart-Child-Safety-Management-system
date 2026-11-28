@@ -41,12 +41,16 @@ public record BusOperationalStatusRequest(BusStatus Status, string? Reason);
 
 /// <param name="StudentsUsing">Students whose current assignment boards or leaves at this stop.</param>
 public record RouteStopDto(int RouteStopId, int RouteId, int Sequence, string Name, string? Address,
-    TimeOnly? PickupTime, TimeOnly? DropTime, RecordStatus Status, int StudentsUsing);
+    TimeOnly? PickupTime, TimeOnly? DropTime, RecordStatus Status, int StudentsUsing,
+    RouteStopKind Kind = RouteStopKind.Regular, double? Latitude = null, double? Longitude = null);
 
 public record RouteDetailDto(RouteDto Route, DateTime CreatedAt, IReadOnlyList<RouteStopDto> Stops,
     IReadOnlyList<BusSummaryDto> Buses, IReadOnlyList<RosterEntryDto> Students, DeletionCheckDto Deletion);
 
-public record RouteStopRequest(string Name, string? Address, TimeOnly? PickupTime, TimeOnly? DropTime);
+/// <param name="Kind">School stops allow RFID-only checkpoints on a bus trip. Omitted: Regular for a new stop, unchanged on update.</param>
+/// <param name="Latitude">With <paramref name="Longitude"/>: the stop's position (WGS 84). Both or neither.</param>
+public record RouteStopRequest(string Name, string? Address, TimeOnly? PickupTime, TimeOnly? DropTime, RouteStopKind? Kind = null,
+    double? Latitude = null, double? Longitude = null);
 
 /// <summary>Every active stop of the route, in the new order.</summary>
 public record ReorderStopsRequest(IReadOnlyList<int> StopIds);

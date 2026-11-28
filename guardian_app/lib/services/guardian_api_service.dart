@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import '../core/api_client.dart';
 import '../models/models.dart';
 import '../models/portal_models.dart';
+import '../models/bus_live.dart';
 
 /// Wraps all ChildGuard.Api calls the Guardian app needs. One place to see
 /// every endpoint this app depends on.
@@ -123,6 +124,9 @@ class GuardianApiService {
     final json = await _client.get('/api/me/students/$studentId/journey?from=${apiDate(from)}&to=${apiDate(to)}');
     return (json as List).map((e) => JourneyEvent.fromJson(e)).toList();
   }
+
+  Future<BusLive> getBusLive(int studentId) async =>
+      BusLive.fromJson((await _client.get('/api/me/students/$studentId/bus-live') as Map).cast<String, dynamic>());
 
   Future<StudentReport> getStudentReport(int studentId, DateTime from, DateTime to) async => StudentReport.fromJson(
       (await _client.get('/api/me/students/$studentId/report?from=${apiDate(from)}&to=${apiDate(to)}') as Map)

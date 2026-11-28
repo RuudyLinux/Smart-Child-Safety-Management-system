@@ -59,5 +59,6 @@ public class JourneyEventConfiguration : IEntityTypeConfiguration<JourneyEvent>
         b.HasOne(x => x.Route).WithMany().HasForeignKey(x => x.RouteId).OnDelete(DeleteBehavior.Restrict);
         b.HasOne(x => x.StudentBusAssignment).WithMany(x => x.JourneyEvents)
             .HasForeignKey(x => x.StudentBusAssignmentId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne(x => x.Trip).WithMany().HasForeignKey(x => x.BusTripId).OnDelete(DeleteBehavior.Restrict);
     }
 }

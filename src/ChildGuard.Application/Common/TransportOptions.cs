@@ -9,4 +9,11 @@ public sealed class TransportOptions
     /// must then exist and be active.
     /// </summary>
     public bool AllowRouteOverride { get; set; }
+
+    /// <summary>
+    /// When true (the default, fail-closed) Bus Boarding and Bus Drop-off can only be recorded by a driver in the driver
+    /// app, with RFID plus a live authorised guardian face at the student's stop. The fixed scanner endpoint then refuses
+    /// those two checkpoints; school-gate arrival and departure scans are unaffected.
+    /// </summary>
+    public bool RequireDriverVerification { get; set; } = true;
 }
