@@ -77,7 +77,8 @@ class ApiClient {
     final text = r.body;
     final decoded = text.isEmpty ? null : _tryDecode(text);
     if (r.statusCode >= 200 && r.statusCode < 300) return decoded;
-    if (r.statusCode == 401) {
+    // Only a call made with a token can "lose" a session; a refused sign-in or activation is just an error.
+    if (r.statusCode == 401 && token != null) {
       onUnauthorized?.call();
     }
     throw ApiException(_messageOf(decoded) ?? _fallback(r.statusCode), r.statusCode);

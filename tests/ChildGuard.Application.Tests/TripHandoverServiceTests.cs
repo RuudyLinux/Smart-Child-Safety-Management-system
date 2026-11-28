@@ -200,6 +200,15 @@ public class TripHandoverServiceTests
     public async Task UnknownCard_Rejected() => Rejected(await Scan(await StartTrip(), "ZZ99", _w.HomeA), HandoverCodes.CardUnknown);
 
     [Fact]
+    public async Task VeryLongUnknownUid_IsStoredMaskedWithinTheColumn()
+    {
+        var r = await Scan(await StartTrip(), new string('7', 96) + "ABCD", _w.HomeA);
+        Rejected(r, HandoverCodes.CardUnknown);
+        Assert.True(r.Value!.MaskedCardUid.Length <= 40);
+        Assert.EndsWith("ABCD", r.Value.MaskedCardUid);
+    }
+
+    [Fact]
     public async Task UnassignedCard_Rejected() => Rejected(await Scan(await StartTrip(), "CC33", _w.HomeA), HandoverCodes.CardUnassigned);
 
     [Theory]

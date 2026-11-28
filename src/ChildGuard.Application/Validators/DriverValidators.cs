@@ -39,8 +39,8 @@ public class TripScanRequestValidator : AbstractValidator<TripScanRequest>
 {
     public TripScanRequestValidator()
     {
-        RuleFor(x => x.CardUid).NotEmpty().MaximumLength(64)
-            .Matches("^[A-Za-z0-9:\\-]+$").WithMessage("Card UID may contain letters, digits, ':' and '-' only.");
+        // Same rule as card registration, so every registered card can be scanned.
+        RuleFor(x => x.CardUid).NotEmpty().MaximumLength(100);
         RuleFor(x => x.StopId).GreaterThan(0);
         RuleFor(x => x.ScanId).NotEmpty().MaximumLength(64)
             .Matches("^[A-Za-z0-9:_\\-\\.]+$").WithMessage("Scan id may contain letters, digits and : _ - . only.");
