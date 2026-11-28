@@ -226,7 +226,14 @@ public class TripHandoverServiceTests
         var trip = await StartTrip();
         var otherBus = new Bus { BusId = 9, BusNumber = "B-09", Status = BusStatus.Active };
         _w.Journey.ActiveAssignments[_w.Asha.StudentId] = new StudentBusAssignment { StudentId = _w.Asha.StudentId, BusId = 9, Bus = otherBus, Status = RecordStatus.Active };
-        Rejected(await Scan(trip, "AA11", _w.HomeA), HandoverCodes.WrongBus);
+        var r = await Scan(trip, "AA11", _w.HomeA);
+        Rejected(r, HandoverCodes.WrongBus);
+        // A driver never learns who rides another bus.
+        Assert.Null(r.Value!.StudentName);
+        Assert.Null(r.Value.StudentId);
+        Assert.Null(r.Value.Grade);
+        Assert.DoesNotContain("Asha", r.Value.Message);
+        Assert.Equal(_w.Asha.StudentId, _w.Trips.Handovers.Single().StudentId); // the audit still knows
     }
 
     [Fact]
