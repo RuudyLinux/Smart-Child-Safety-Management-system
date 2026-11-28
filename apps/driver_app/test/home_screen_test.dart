@@ -91,6 +91,16 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('the avatar is one accessible "My profile" button that opens the profile', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await pump(tester, TripState.active);
+    expect(find.semantics.byLabel('My profile'), findsOne);
+    tester.semantics.tap(find.semantics.byLabel('My profile'));
+    await settle(tester);
+    expect(find.widgetWithText(AppBar, 'My profile'), findsOneWidget);
+    semantics.dispose();
+  });
+
   testWidgets('the avatar opens the profile', (tester) async {
     await pump(tester, TripState.active);
     await tester.tap(find.byKey(const Key('open-profile')));

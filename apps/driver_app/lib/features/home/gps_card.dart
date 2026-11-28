@@ -35,8 +35,13 @@ class GpsCard extends StatelessWidget {
           Row(children: [
             CgIconTile(icon: icon, color: fg, background: bg, size: 36),
             const SizedBox(width: CgSpace.sm),
-            const Expanded(child: Text('Bus location', style: CgText.h3)),
-            Flexible(child: StatusChip(label, fg, bg)),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                const Text('Bus location', style: CgText.h3),
+                const SizedBox(height: 4),
+                StatusChip(label, fg, bg),
+              ]),
+            ),
           ]),
           if (f != null) ...[
             const SizedBox(height: 8),
