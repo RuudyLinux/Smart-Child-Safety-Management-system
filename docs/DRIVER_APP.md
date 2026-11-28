@@ -289,6 +289,30 @@ flutter build ipa --dart-define=API_BASE_URL=https://api.your-school.example
   release setup.
 - Without `API_BASE_URL`, the Android emulator uses `http://10.0.2.2:5275` and other targets use `localhost:5275`.
 
+## 9a. Web version
+
+`https://ruudylinux.github.io/Smart-Child-Safety-Management-system/driver/` is the same Flutter app built for the
+browser. GitHub Pages publishes it with the guardian web app (workflow *Guardian web (GitHub Pages)*); it uses the
+same Render API and Neon database.
+
+What the browser can do:
+
+- sign-in
+- trips
+- USB reader (keyboard mode)
+- guardian face check with the browser camera
+- emergency report
+
+What it cannot do:
+
+- **Phone NFC:** not offered.
+- **GPS with the screen off or the tab in the background:** not possible. The bus position is sent only while the
+  page is open and visible, so parents' live tracking stops whenever the page is hidden.
+- **Device secret storage:** kept in the browser's storage, which is weaker than the phone keystore.
+
+Use the Android app for real trips; the web version is for checking and demos. Camera, location and "Call 112" need
+the browser's permission prompts.
+
 ## 10. Not built yet
 
 These are later phases. The app labels them as unavailable and never fakes them:

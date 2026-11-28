@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -47,16 +48,20 @@ class GpsCard extends StatelessWidget {
           if (t.running && !t.backgroundAllowed)
             const Padding(
               padding: EdgeInsets.only(top: 8),
-              child: Text('Location is allowed only while the app is open. Choose "Allow all the time" so tracking continues with the screen off.',
+              child: Text(kIsWeb
+                  ? 'In a browser the bus position is sent only while this page is open and the screen is on. Use the Android app for trips.'
+                  : 'Location is allowed only while the app is open. Choose "Allow all the time" so tracking continues with the screen off.',
                   style: TextStyle(color: CgColors.warning)),
             ),
           if (t.lastError != null && t.status != GpsStatus.live)
             Padding(padding: const EdgeInsets.only(top: 4), child: Text(t.lastError!, style: const TextStyle(color: CgColors.textMuted, fontSize: 12))),
-          if (t.status == GpsStatus.permissionNeeded || t.status == GpsStatus.serviceDisabled || (t.running && !t.backgroundAllowed)) ...[
+          if (t.status == GpsStatus.permissionNeeded || t.status == GpsStatus.serviceDisabled || (!kIsWeb && t.running && !t.backgroundAllowed)) ...[
             const SizedBox(height: 8),
             Row(children: [
-              Expanded(child: OutlinedButton(onPressed: t.source.openSettings, child: const Text('Open settings'))),
-              const SizedBox(width: 8),
+              if (!kIsWeb) ...[
+                Expanded(child: OutlinedButton(onPressed: t.source.openSettings, child: const Text('Open settings'))),
+                const SizedBox(width: 8),
+              ],
               Expanded(child: FilledButton(onPressed: app.retryLocation, child: const Text('Try again'))),
             ]),
           ],
