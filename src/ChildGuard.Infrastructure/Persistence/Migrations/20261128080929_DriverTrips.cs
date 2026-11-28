@@ -37,7 +37,7 @@ namespace ChildGuard.Infrastructure.Persistence.Migrations
                 table: "RouteStops",
                 type: "int",
                 nullable: false,
-                defaultValue: 0);
+                defaultValue: 1);
 
             migrationBuilder.AddColumn<int>(
                 name: "BusTripId",
