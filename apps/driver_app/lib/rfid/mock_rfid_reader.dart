@@ -53,8 +53,9 @@ class RfidReaderFactory {
   final List<RfidReader> readers;
   RfidReaderFactory(this.readers);
 
-  factory RfidReaderFactory.forPlatform({required RfidReader nfc}) =>
-      RfidReaderFactory([nfc, if (!kReleaseMode) MockRfidReader()]);
+  /// The USB reader is first: it is what this school uses.
+  factory RfidReaderFactory.forPlatform({required RfidReader usb, required RfidReader nfc}) =>
+      RfidReaderFactory([usb, nfc, if (!kReleaseMode) MockRfidReader()]);
 
   List<RfidReader> get available => readers.where((r) => !(kReleaseMode && r.kind == RfidReaderKind.developmentMock)).toList();
 }

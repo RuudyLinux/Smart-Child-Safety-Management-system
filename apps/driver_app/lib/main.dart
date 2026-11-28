@@ -11,6 +11,7 @@ import 'features/auth/sign_in_screen.dart';
 import 'features/home/home_screen.dart';
 import 'rfid/mock_rfid_reader.dart';
 import 'rfid/nfc_rfid_reader.dart';
+import 'rfid/usb_wedge_rfid_reader.dart';
 import 'state/app_state.dart';
 
 void main() {
@@ -19,7 +20,7 @@ void main() {
   final api = HttpDriverApi(client);
   final tracker = LocationTracker(source: GeolocatorLocationSource(), upload: api.uploadLocations);
   final app = AppState(client: client, api: api, store: SecureSessionStore(), tracker: tracker)..init();
-  runApp(DriverApp(app: app, readers: RfidReaderFactory.forPlatform(nfc: NfcRfidReader())));
+  runApp(DriverApp(app: app, readers: RfidReaderFactory.forPlatform(usb: UsbWedgeRfidReader(), nfc: NfcRfidReader())));
 }
 
 class DriverApp extends StatelessWidget {

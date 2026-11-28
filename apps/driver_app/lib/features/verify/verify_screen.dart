@@ -28,6 +28,7 @@ class _VerifyScreenState extends State<VerifyScreen> {
   TripStop? _stop;
   RfidAvailability? _availability;
   String? _readError;
+  bool _waiting = false;
   final _mockUid = TextEditingController();
 
   @override
@@ -56,13 +57,20 @@ class _VerifyScreenState extends State<VerifyScreen> {
   Future<void> _readCard() async {
     final stop = _stop;
     if (stop == null) return;
-    setState(() => _readError = null);
+    setState(() {
+      _readError = null;
+      _waiting = true;
+    });
     try {
       final tag = await _reader.readOnce();
+      if (mounted) setState(() => _waiting = false);
       if (tag == null || !mounted) return;
       await _c.submitCard(tag.uid, stop.stopId);
     } on RfidReadException catch (e) {
-      setState(() => _readError = e.message);
+      setState(() {
+        _readError = e.message;
+        _waiting = false;
+      });
     }
   }
 
@@ -170,11 +178,24 @@ class _VerifyScreenState extends State<VerifyScreen> {
     return [
       if (_readers.length > 1)
         SegmentedButton<RfidReader>(
-          segments: [for (final r in _readers) ButtonSegment(value: r, label: Text(r.kind == RfidReaderKind.developmentMock ? 'Dev reader' : 'NFC'))],
+          segments: [
+            for (final r in _readers)
+              ButtonSegment(
+                  value: r,
+                  label: Text(switch (r.kind) {
+                    RfidReaderKind.developmentMock => 'Dev reader',
+                    RfidReaderKind.usb => 'USB',
+                    RfidReaderKind.bluetooth => 'Bluetooth',
+                    RfidReaderKind.phoneNfc => 'NFC',
+                  })),
+          ],
           selected: {_reader},
           onSelectionChanged: (s) {
             _reader.cancel();
-            setState(() => _reader = s.first);
+            setState(() {
+              _reader = s.first;
+              _availability = null;
+            });
             _checkReader();
           },
         ),
@@ -189,7 +210,14 @@ class _VerifyScreenState extends State<VerifyScreen> {
           child: Column(children: [
             const Icon(Icons.contactless, size: 64, color: CgColors.primary),
             const SizedBox(height: 8),
-            Text(mock != null ? 'Type a card UID' : 'Hold the student card near the phone', style: Theme.of(context).textTheme.titleMedium),
+            Text(
+                mock != null
+                    ? 'Type a card UID'
+                    : _reader.kind == RfidReaderKind.usb
+                        ? 'Press Scan, then tap the student card on the USB reader'
+                        : 'Hold the student card near the phone',
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.titleMedium),
             const SizedBox(height: 16),
             if (mock != null) ...[
               TextField(controller: _mockUid, decoration: const InputDecoration(labelText: 'Card UID (development)')),
@@ -205,9 +233,9 @@ class _VerifyScreenState extends State<VerifyScreen> {
               ),
             ] else
               FilledButton.icon(
-                onPressed: _stop == null || _availability != RfidAvailability.ready ? null : _readCard,
-                icon: const Icon(Icons.nfc),
-                label: const Text('Scan student card'),
+                onPressed: _stop == null || _availability != RfidAvailability.ready || _waiting ? null : _readCard,
+                icon: Icon(_reader.kind == RfidReaderKind.usb ? Icons.usb : Icons.nfc),
+                label: Text(_waiting ? 'Waiting for the card…' : 'Scan student card'),
               ),
           ]),
         ),

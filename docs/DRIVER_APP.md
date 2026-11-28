@@ -90,9 +90,15 @@ No image is stored. Frames go from the phone camera straight to the API and on t
 |---|---|---|---|
 | Phone NFC (Android, iPhone XS or later) | 13.56 MHz, ISO 14443 A/B, ISO 15693 | MIFARE Classic / Ultralight / DESFire, NTAG 21x, ISO 15693 tags | **Implemented** (`NfcRfidReader`) |
 | Bluetooth reader (BLE / SPP) | either band, depending on the reader | 125 kHz EM4100 / HID Prox, or 13.56 MHz | integration point: implement `RfidReader` with the vendor SDK |
-| USB / OTG reader (Android) | keyboard-wedge or serial | depends on the reader | integration point |
+| **USB reader (keyboard / HID mode)** with OTG adapter | 125 kHz or 13.56 MHz, depending on the reader | whatever the reader supports | **Implemented** (`UsbWedgeRfidReader`), the app's default |
 | Development reader | none: UID typed by hand | — | **Debug builds only.** Labelled on screen, never in release |
 
+- **USB readers (this school's choice):** plug the reader into the phone with an OTG (USB-C or Lightning) adapter. It
+  must be in **keyboard (HID wedge) mode**: it types the card number, normally followed by Enter. Open *Verify
+  student*, press *Scan student card*, tap the card. No driver or permission is needed. The number is sent exactly as
+  typed, so use the **same reader model and output format** (for example 10-digit decimal) at the school desk when
+  registering cards, or the bus will report "This card is not registered". Serial-only (non-HID) readers are not
+  supported.
 - Phones cannot read **125 kHz** proximity cards. A school with EM4100 or HID Prox cards needs an external reader.
 - A card UID is an identifier, not proof: plain UIDs can be cloned. This is one reason a home handover also needs the
   guardian's face. For new cards use **MIFARE DESFire EV2/EV3** with mutual authentication. Doing that needs the
@@ -290,4 +296,4 @@ These are later phases. The app labels them as unavailable and never fakes them:
 - the fleet dashboard
 - the phone-side offline queue
 - trip reports
-- Bluetooth/USB reader adapters and DESFire authentication, which need the actual reader model and its SDK
+- Bluetooth and serial-mode reader adapters and DESFire authentication, which need the actual reader model and its SDK
