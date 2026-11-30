@@ -9,6 +9,7 @@ import 'core/theme.dart';
 import 'data/driver_api.dart';
 import 'location/geolocator_location_source.dart';
 import 'location/location_tracker.dart';
+import 'offline/scan_queue.dart';
 import 'rfid/mock_rfid_reader.dart';
 import 'rfid/nfc_rfid_reader.dart';
 import 'rfid/usb_wedge_rfid_reader.dart';
@@ -21,13 +22,17 @@ void main() {
   final api = HttpDriverApi(client);
   final tracker = LocationTracker(source: GeolocatorLocationSource(), upload: api.uploadLocations);
   final app = AppState(client: client, api: api, store: SecureSessionStore(), tracker: tracker)..init();
-  runApp(DriverApp(app: app, readers: RfidReaderFactory.forPlatform(usb: UsbWedgeRfidReader(), nfc: NfcRfidReader())));
+  final queue = ScanQueue(api: api, store: SecureScanQueueStore())..load();
+  runApp(DriverApp(app: app, queue: queue, readers: RfidReaderFactory.forPlatform(usb: UsbWedgeRfidReader(), nfc: NfcRfidReader())));
 }
 
 class DriverApp extends StatefulWidget {
   final AppState app;
   final RfidReaderFactory readers;
-  const DriverApp({super.key, required this.app, required this.readers});
+
+  /// Scans saved without a connection. Optional so tests can leave it out.
+  final ScanQueue? queue;
+  const DriverApp({super.key, required this.app, required this.readers, this.queue});
 
   @override
   State<DriverApp> createState() => _DriverAppState();
@@ -48,6 +53,7 @@ class _DriverAppState extends State<DriverApp> {
           ChangeNotifierProvider.value(value: widget.app),
           if (widget.app.tracker != null) ChangeNotifierProvider.value(value: widget.app.tracker!),
           Provider.value(value: widget.readers),
+          if (widget.queue != null) ChangeNotifierProvider<ScanQueue?>.value(value: widget.queue),
         ],
         child: MaterialApp.router(
           title: 'ChildGuard Driver',
