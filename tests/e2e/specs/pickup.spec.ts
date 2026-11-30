@@ -1,16 +1,13 @@
 // Pickup & Drop-off desk: RFID scan -> guardian -> camera face check -> approve/reject.
 // Camera: Chromium's fake device. Face service: the suite's stub (see support/face-stub.js),
 // so each test decides match / no match. Everything else is the real AdminWeb + API.
-import { test, expect, face, guardianSession, Data } from '../support/fixtures';
+import { test, expect, face, Data } from '../support/fixtures';
 
 async function guardianWithFace(data: Data, studentId: number) {
   const g = await data.guardian();
   await data.link(studentId, g.id, 'Mother', true);
-  await data.setGuardianPassword(g.id, 'Pickup-Pass-1!');
-  const session = await guardianSession(g.id, g.contactNumber, 'Pickup-Pass-1!');
-  const reg = await session.api.post('/api/me/face-registration', { data: { imageBase64: Buffer.from('face').toString('base64') } });
-  expect(reg.status(), await reg.text()).toBe(200);
-  await session.api.dispose();
+  // Only the school office registers a guardian's face.
+  await data.registerGuardianFace(g.id);
   return g;
 }
 

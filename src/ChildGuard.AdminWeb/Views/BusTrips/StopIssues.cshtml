@@ -1,0 +1,51 @@
+@model List<StopIssueDto>
+
+<div class="cg-page-head">
+    <div class="cg-page-head__text">
+        <nav class="cg-breadcrumb" style="margin-bottom:6px">
+            <a href="/BusTrips">@await Html.PartialAsync("_Icon", "arrow-left") Back to bus trips</a>
+        </nav>
+        <h1 class="cg-page-head__title">Stop assignment issues</h1>
+        <p class="cg-page-head__sub">A student can only be handed over at their own home pickup and drop-off stop, on their bus's route. Students below would be refused at the bus door until their stops are fixed on the route page.</p>
+    </div>
+</div>
+
+@if (ViewBag.LoadError is string loadError)
+{
+    <div class="cg-alert cg-alert--danger" role="alert">
+        <span class="cg-alert__icon">@await Html.PartialAsync("_Icon", "alert-circle")</span>
+        <div class="cg-alert__body">@loadError</div>
+    </div>
+}
+
+<section class="cg-card">
+    @if (Model.Count == 0)
+    {
+        @await Html.PartialAsync("_EmptyState", ("check-circle", "Every student's stops are usable", "All assigned students have an active home pickup and drop-off stop on their bus's route.", (string?)null, (string?)null))
+    }
+    else
+    {
+        <div class="cg-table-wrap">
+            <table class="cg-table" data-stop-issues>
+                <thead><tr><th>Student</th><th>Bus · route</th><th>Pickup stop</th><th>Drop-off stop</th></tr></thead>
+                <tbody>
+                @foreach (var i in Model)
+                {
+                    <tr data-stop-issue="@i.StudentId">
+                        <td><a href="/Students/Details/@i.StudentId">@i.StudentName</a>@(i.Grade is null ? "" : $" · {i.Grade}")</td>
+                        <td>Bus @i.BusNumber<div class="cg-text-sm">@(i.RouteName ?? "No route")</div></td>
+                        <td>
+                            @(i.PickupStopName ?? "—")
+                            @if (i.PickupIssue is not null) { <div class="cg-text-sm" style="color:var(--cg-danger-text)" data-pickup-issue>@i.PickupIssue</div> }
+                        </td>
+                        <td>
+                            @(i.DropStopName ?? "—")
+                            @if (i.DropIssue is not null) { <div class="cg-text-sm" style="color:var(--cg-danger-text)" data-drop-issue>@i.DropIssue</div> }
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>

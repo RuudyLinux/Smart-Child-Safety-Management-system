@@ -1,6 +1,7 @@
 name: Guardian web (GitHub Pages)
 
-# Builds the Flutter guardian app for the web and publishes it on GitHub Pages (free for public repositories).
+# Builds the Flutter guardian app (site root) and the driver app (/driver/) for the web and publishes both on
+# GitHub Pages (free for public repositories).
 # The API address is the repository variable API_BASE_URL (Settings > Secrets and variables > Variables);
 # it is not a secret and is baked into the build, never hardcoded in the repo.
 on:
@@ -9,6 +10,7 @@ on:
     branches: [master, feature/production-free]
     paths:
       - guardian_app/**
+      - apps/driver_app/**
       - .github/workflows/guardian-web-pages.yml
 
 permissions:
@@ -49,6 +51,20 @@ jobs:
           flutter build web --release
           --base-href "/${{ github.event.repository.name }}/"
           --dart-define=API_BASE_URL=${{ vars.API_BASE_URL }}
+      - run: flutter pub get
+        working-directory: apps/driver_app
+      - run: flutter analyze
+        working-directory: apps/driver_app
+      - run: flutter test
+        working-directory: apps/driver_app
+      - name: Build driver web (published under /driver/)
+        working-directory: apps/driver_app
+        run: >
+          flutter build web --release
+          --base-href "/${{ github.event.repository.name }}/driver/"
+          --dart-define=API_BASE_URL=${{ vars.API_BASE_URL }}
+      - name: Put the driver app beside the guardian app
+        run: cp -r apps/driver_app/build/web guardian_app/build/web/driver
       - uses: actions/upload-pages-artifact@v3
         with:
           path: guardian_app/build/web

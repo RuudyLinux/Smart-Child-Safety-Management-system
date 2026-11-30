@@ -17,6 +17,7 @@ public class RfidService : IRfidService
     private readonly SchoolClock _clock;
     private readonly RfidOptions _rfidOptions;
     private readonly IAuditTrail _audit;
+    private readonly TransportOptions _transport;
 
     public RfidService(
         IRfidRepository rfid,
@@ -27,9 +28,11 @@ public class RfidService : IRfidService
         JourneyValidationService validation,
         SchoolClock clock,
         RfidOptions rfidOptions,
-        IAuditTrail? audit = null)
+        IAuditTrail? audit = null,
+        TransportOptions? transport = null)
     {
         _audit = audit ?? NullAuditTrail.Instance;
+        _transport = transport ?? new TransportOptions();
         _clock = clock;
         _rfidOptions = rfidOptions;
         _rfid = rfid;
@@ -435,6 +438,9 @@ public class RfidService : IRfidService
         return new RfidIdentifyResultDto(true, student.StudentId, student.FullName, RfidMasking.Mask(card.CardUid), "Student identified.");
     }
 
+    public const string BusCheckpointNeedsDriverApp =
+        "Bus boarding and drop-off are recorded in the driver app, with the guardian's live face check. This scanner records school arrival and departure only.";
+
     public async Task<RfidScanResultDto> ProcessScanAsync(RfidScanRequest request, CancellationToken ct = default)
     {
         var device = await _rfid.GetDeviceByIdAsync(request.RfidDeviceId, ct);
@@ -458,6 +464,18 @@ public class RfidService : IRfidService
                 false, null, "Student is not active.");
 
         var masked = RfidMasking.Mask(card.CardUid);
+
+        // Bus checkpoints need RFID plus a live authorised guardian face at the student's stop, which only the driver
+        // app's trip workflow performs. A fixed scanner (or an admin) must not record them on a card tap alone.
+        if (_transport.RequireDriverVerification
+            && request.Checkpoint is JourneyEventType.BusBoarding or JourneyEventType.BusDropoff)
+        {
+            await _audit.RecordNowAsync(new AuditEvent("RfidBusScanBlocked", "RfidDevice", device.RfidDeviceId,
+                $"{JourneyEventNames.Label(request.Checkpoint)} scan refused for {student.FullName}: driver verification required")
+            { StudentId = student.StudentId, Details = new { card = masked, checkpoint = request.Checkpoint.ToString() } }, ct);
+            return new RfidScanResultDto(true, student.StudentId, student.FullName, masked, false, null, BusCheckpointNeedsDriverApp);
+        }
+
         var scanId = string.IsNullOrWhiteSpace(request.ScanId) ? null : request.ScanId.Trim();
 
         // Read-validate-write under a per-student lock: two taps arriving together

@@ -30,7 +30,8 @@ public sealed class HttpCurrentActor : ICurrentActor
             return;
         }
 
-        Type = user.IsInRole(nameof(AppRole.Admin)) ? "Admin" : user.IsInRole(nameof(AppRole.Guardian)) ? "Guardian" : "Anonymous";
+        Type = user.IsInRole(nameof(AppRole.Admin)) ? "Admin" : user.IsInRole(nameof(AppRole.Guardian)) ? "Guardian"
+            : user.IsInRole(nameof(AppRole.Driver)) ? "Driver" : "Anonymous";
         var sub = user.FindFirst(JwtRegisteredClaimNames.Sub)?.Value ?? user.FindFirst(ClaimTypes.NameIdentifier)?.Value;
         Id = int.TryParse(sub, out var id) ? id : null;
     }

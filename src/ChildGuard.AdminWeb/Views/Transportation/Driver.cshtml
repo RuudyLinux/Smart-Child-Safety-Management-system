@@ -105,6 +105,88 @@
     }
 </section>
 
+@{
+    var access = ViewBag.Access as DriverAccessDto;
+    var issuedCode = TempData["ActivationCode"] as string;
+    var issuedUntil = TempData["ActivationExpires"] is string iso && DateTime.TryParse(iso, null, System.Globalization.DateTimeStyles.RoundtripKind, out var exp) ? exp : (DateTime?)null;
+}
+<section class="cg-card" id="driver-app" data-driver-app>
+    <div class="cg-card__head">
+        <div>
+            <h2 class="cg-card__title">@await Html.PartialAsync("_Icon", "phone") Driver app</h2>
+            <div class="cg-card__sub">The driver signs in on an activated phone with their employee ID and password. Revoking a phone or disabling sign-in ends its session at once.</div>
+        </div>
+        @if (access is not null)
+        {
+            if (access.LoginEnabled) { <span class="cg-badge cg-badge--success" data-login-state="on"><span class="cg-badge__dot"></span>Sign-in enabled</span> }
+            else { <span class="cg-badge cg-badge--neutral" data-login-state="off"><span class="cg-badge__dot"></span>Sign-in disabled</span> }
+        }
+    </div>
+    <div class="cg-card__body">
+        @if (issuedCode is not null)
+        {
+            <div class="cg-alert cg-alert--info" role="status" data-activation-code>
+                <span class="cg-alert__icon">@await Html.PartialAsync("_Icon", "key")</span>
+                <div class="cg-alert__body">
+                    Activation code: <strong class="cg-mono" style="font-size:1.25em;letter-spacing:.08em">@issuedCode</strong>
+                    @if (issuedUntil is DateTime until) { <text> · valid until @until.ToSchoolTime().ToString("d MMM, HH:mm"), once.</text> }
+                    <div class="cg-text-sm">Give it to the driver in person. It is shown only now; issuing a new code cancels this one.</div>
+                </div>
+            </div>
+        }
+        @if (d.EmployeeCode is null)
+        {
+            <p class="cg-hint">Give this driver an employee ID (Edit profile) first: it is their sign-in name.</p>
+        }
+        else if (access is not null)
+        {
+            <dl class="cg-deflist">
+                <dt>Sign-in name</dt><dd class="cg-mono">@d.EmployeeCode</dd>
+                <dt>Activated</dt><dd>@(access.Activated ? "Yes" : "Not yet")</dd>
+                @if (access.LockedUntil is DateTime locked) { <dt>Locked</dt><dd>Until @locked.ToSchoolTime().ToString("HH:mm") after repeated wrong passwords</dd> }
+            </dl>
+            <div class="cg-row cg-row--wrap" style="gap:8px;margin-top:12px">
+                <form action="/BusTrips/IssueCode?driverId=@d.DriverId" method="post">
+                    @Html.AntiForgeryToken()
+                    <button class="cg-btn cg-btn--primary" type="submit" data-issue-code>@await Html.PartialAsync("_Icon", "key") @(access.Activated ? "Activate another phone" : "Issue activation code")</button>
+                </form>
+                <form action="/BusTrips/SetLogin?driverId=@d.DriverId&enabled=@(!access.LoginEnabled)" method="post">
+                    @Html.AntiForgeryToken()
+                    <button class="cg-btn @(access.LoginEnabled ? "cg-btn--danger-soft" : "cg-btn--secondary")" type="submit" data-toggle-login>@(access.LoginEnabled ? "Disable sign-in" : "Enable sign-in")</button>
+                </form>
+            </div>
+            @if (access.Devices.Count > 0)
+            {
+                <div class="cg-table-wrap" style="margin-top:16px">
+                    <table class="cg-table" data-driver-devices>
+                        <thead><tr><th>Phone</th><th>Activated</th><th>Last used</th><th>Status</th><th class="cg-table__actions">Actions</th></tr></thead>
+                        <tbody>
+                        @foreach (var dev in access.Devices)
+                        {
+                            <tr data-device="@dev.DeviceId">
+                                <td>@(dev.Label ?? $"Phone {dev.DeviceId}")</td>
+                                <td class="cg-mono">@dev.CreatedAt.ToSchoolTime().ToString("d MMM yyyy")</td>
+                                <td class="cg-mono">@dev.LastUsedAt.ToSchoolTime().ToString("d MMM, HH:mm")</td>
+                                <td>@if (dev.RevokedAt is null) { <span class="cg-badge cg-badge--success"><span class="cg-badge__dot"></span>Active</span> } else { <span class="cg-badge cg-badge--neutral"><span class="cg-badge__dot"></span>Revoked</span> }</td>
+                                <td class="cg-table__actions">
+                                    @if (dev.RevokedAt is null)
+                                    {
+                                        <form class="cg-inline-form" action="/BusTrips/RevokeDevice?driverId=@d.DriverId&deviceId=@dev.DeviceId" method="post">
+                                            @Html.AntiForgeryToken()
+                                            <button class="cg-btn cg-btn--danger-soft cg-btn--sm" type="submit">Revoke</button>
+                                        </form>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        }
+    </div>
+</section>
+
 <section class="cg-card">
     <div class="cg-card__head">
         <div>

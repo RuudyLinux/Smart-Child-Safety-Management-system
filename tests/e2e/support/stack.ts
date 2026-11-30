@@ -140,6 +140,9 @@ export async function startStack(): Promise<StackState> {
     Email__Resend__ApiKey: '',
     Firebase__CredentialsPath: '',
     Rfid__DeviceApiKey: '',
+    // The specs set up journeys with scanner taps, bus checkpoints included. Production keeps the default (true):
+    // bus boarding and drop-off only through the driver app; that path is covered by the API integration tests.
+    Transport__RequireDriverVerification: 'false',
     // The suite signs in a handful of times per minute from one IP. Raised from 10 so
     // parallel files do not trip it; the limiter itself is covered by integration tests.
     RateLimiting__AuthPerMinute: '60',
@@ -151,6 +154,8 @@ export async function startStack(): Promise<StackState> {
   const web = start('adminweb', 'dotnet', [webDll, '--urls', URLS.web], path.join(ROOT, 'src', 'ChildGuard.AdminWeb'), {
     ASPNETCORE_ENVIRONMENT: 'Development',
     Api__BaseUrl: URLS.api,
+    // Map tiles from a local image: the suite never depends on the internet (errorWatch fails on broken assets).
+    Map__TileUrl: '/lib/leaflet/images/layers.png?z={z}&x={x}&y={y}',
   });
   track(web);
   await waitFor(`${URLS.web}/Account/Login`, 120_000, web, (web as any).logFile);

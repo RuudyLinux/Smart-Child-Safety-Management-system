@@ -12,7 +12,6 @@ import '../../widgets/cg_child_card.dart';
 import '../../widgets/cg_glass.dart';
 import '../../widgets/cg_states.dart';
 import '../../widgets/cg_ui.dart';
-import '../face/face_registration_screen.dart';
 import '../journey/journey_screen.dart';
 import '../notifications/notifications_screen.dart';
 import '../pickup/pickup_verification_screen.dart';
@@ -80,16 +79,10 @@ class _HomeTabState extends State<HomeTab> {
                 CgFadeIn(child: _SummaryCard(dashboard: d, headline: _headline(d))),
                 const SizedBox(height: CgSpace.md),
                 if (profile != null && !profile.faceRegistered)
-                  CgAlert(
+                  const CgAlert(
                     tone: CgTone.warning,
-                    title: 'Register your face',
-                    message: 'Staff verify your face before handing over your child. Register it once from this device.',
-                    action: TextButton.icon(
-                      style: TextButton.styleFrom(padding: EdgeInsets.zero, foregroundColor: CgColors.warning),
-                      onPressed: () => _push(const FaceRegistrationScreen()),
-                      icon: const Icon(Icons.arrow_forward_rounded, size: 16),
-                      label: const Text('Register now'),
-                    ),
+                    title: 'Face not registered',
+                    message: 'Ask the school office to register your face before you collect a child.',
                   ),
                 if (d.pendingPickups > 0)
                   CgAlert(

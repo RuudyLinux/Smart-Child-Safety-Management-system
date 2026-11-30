@@ -372,6 +372,8 @@ hr { border: none; border-top: 1px solid var(--cg-border); margin: 20px 0; }
 
 .cg-content { padding: var(--cg-gutter); flex: 1; min-width: 0; }
 .cg-content > *:last-child { margin-bottom: 0; }
+.cg-emergency-slot { padding: var(--cg-gutter) var(--cg-gutter) 0; }
+.cg-emergency-slot > .cg-alert { margin-bottom: 0 !important; }
 
 /* ==========================================================================
    Page header

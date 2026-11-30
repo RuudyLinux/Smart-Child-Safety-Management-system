@@ -14,7 +14,11 @@ public class VerificationSession
     public int Id { get; set; }
     public int StudentId { get; set; }
     public Student Student { get; set; } = default!;
-    public int CreatedByAdminId { get; set; }
+    /// <summary>The admin who opened a desk session. Null for a driver session (exactly one owner is set).</summary>
+    public int? CreatedByAdminId { get; set; }
+    /// <summary>The driver who opened a bus handover session.</summary>
+    public int? DriverId { get; set; }
+    public int? TripHandoverId { get; set; }
     public DateTime CreatedAt { get; set; }
     public DateTime ExpiresAt { get; set; }
     public VerificationSessionState State { get; set; } = VerificationSessionState.Open;

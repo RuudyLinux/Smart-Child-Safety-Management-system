@@ -67,8 +67,10 @@
                     var s = active[i];
                     <tr data-stop-row="@s.RouteStopId">
                         <td class="cg-mono">@s.Sequence</td>
-                        <td data-stop-name>@s.Name</td>
-                        <td class="cg-text-sm">@(s.Address ?? "—")</td>
+                        <td><span data-stop-name>@s.Name</span>
+                            @if (s.Kind == RouteStopKind.School) { <span class="cg-badge cg-badge--info" data-school-stop title="RFID-only stop on bus trips"><span class="cg-badge__dot"></span>School stop</span> }
+                        </td>
+                        <td class="cg-text-sm">@(s.Address ?? "—")@if (s.Latitude is double la && s.Longitude is double lo) { <div class="cg-mono" data-stop-coords>@la.ToString("0.#####", System.Globalization.CultureInfo.InvariantCulture), @lo.ToString("0.#####", System.Globalization.CultureInfo.InvariantCulture)</div> }</td>
                         <td class="cg-mono">@Time(s.PickupTime)</td>
                         <td class="cg-mono">@Time(s.DropTime)</td>
                         <td>@s.StudentsUsing</td>
@@ -216,6 +218,19 @@
                         <div class="cg-field"><label class="cg-label" for="@(id)Pickup">Pickup time</label><input class="cg-input" type="time" id="@(id)Pickup" name="PickupTime" value="@s.PickupTime?.ToString("HH:mm")" /></div>
                         <div class="cg-field"><label class="cg-label" for="@(id)Drop">Drop-off time</label><input class="cg-input" type="time" id="@(id)Drop" name="DropTime" value="@s.DropTime?.ToString("HH:mm")" /></div>
                     </div>
+                    <div class="cg-field">
+                        <label class="cg-label" for="@(id)Kind">Stop type</label>
+                        <select class="cg-select" id="@(id)Kind" name="Kind" data-stop-kind>
+                            <option value="Regular" selected="@(s.Kind == RouteStopKind.Regular)">Home stop: RFID card and the guardian's live face</option>
+                            <option value="School" selected="@(s.Kind == RouteStopKind.School)">School stop: RFID card only</option>
+                        </select>
+                        <p class="cg-hint">Only a school stop lets a driver record arrival or departure with the card alone. Every other stop needs an authorised guardian's live face.</p>
+                    </div>
+                    <div class="cg-form-row">
+                        <div class="cg-field"><label class="cg-label" for="@(id)Lat">Latitude</label><input class="cg-input" type="number" step="0.000001" min="-90" max="90" id="@(id)Lat" name="Latitude" value="@s.Latitude?.ToString("0.######", System.Globalization.CultureInfo.InvariantCulture)" inputmode="decimal" data-stop-lat /></div>
+                        <div class="cg-field"><label class="cg-label" for="@(id)Lon">Longitude</label><input class="cg-input" type="number" step="0.000001" min="-180" max="180" id="@(id)Lon" name="Longitude" value="@s.Longitude?.ToString("0.######", System.Globalization.CultureInfo.InvariantCulture)" inputmode="decimal" data-stop-lon /></div>
+                    </div>
+                    <p class="cg-hint">Optional. Copy them from a map (for example openstreetmap.org: right-click → Show address). Used for arrival estimates.</p>
                     @if (s.RouteStopId == 0) { <p class="cg-hint">New stops go to the end of the route. Move them into place afterwards.</p> }
                 </div>
                 <div class="cg-modal__foot">

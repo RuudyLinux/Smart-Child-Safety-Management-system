@@ -109,6 +109,7 @@ internal sealed class FakeJourneyRepository : IJourneyRepository
 
     public Task AddJourneyEventAsync(JourneyEvent journeyEvent, CancellationToken ct = default)
     {
+        if (journeyEvent.JourneyEventId == 0) journeyEvent.JourneyEventId = Events.Count + 1000;
         Events.Add(journeyEvent);
         return Task.CompletedTask;
     }

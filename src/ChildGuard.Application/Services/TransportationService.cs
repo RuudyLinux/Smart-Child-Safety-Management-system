@@ -103,7 +103,7 @@ public class TransportationService : ITransportationService
     {
         var usage = await _repo.CountActiveStopUsageAsync(routeId, ct);
         return (await _repo.GetStopsAsync(routeId, ct)).Select(s => new RouteStopDto(s.RouteStopId, s.RouteId, s.Sequence, s.Name, s.Address,
-            s.PickupTime, s.DropTime, s.Status, usage.TryGetValue(s.RouteStopId, out var n) ? n : 0)).ToList();
+            s.PickupTime, s.DropTime, s.Status, usage.TryGetValue(s.RouteStopId, out var n) ? n : 0, s.Kind, s.Latitude, s.Longitude)).ToList();
     }
 
     /// <summary>Pickup and drop-off stops must be active stops on the route the student travels on.</summary>
@@ -167,12 +167,13 @@ public class TransportationService : ITransportationService
         var stop = new RouteStop
         {
             RouteId = routeId, Sequence = existing.Count == 0 ? 1 : existing.Max(s => s.Sequence) + 1, Name = r.Name.Trim(),
-            Address = Blank(r.Address), PickupTime = r.PickupTime, DropTime = r.DropTime, CreatedAt = _clock.UtcNow
+            Address = Blank(r.Address), PickupTime = r.PickupTime, DropTime = r.DropTime, CreatedAt = _clock.UtcNow,
+            Kind = r.Kind ?? RouteStopKind.Regular, Latitude = r.Latitude, Longitude = r.Longitude
         };
         await _repo.AddStopAsync(stop, ct);
         await _repo.SaveChangesAsync(ct);
         await AuditAsync(actorAdminId, "RouteStop", stop.RouteStopId, "Created", $"{route.RouteName}: stop {stop.Sequence} {stop.Name}", ct);
-        return Result<RouteStopDto>.Success(new RouteStopDto(stop.RouteStopId, routeId, stop.Sequence, stop.Name, stop.Address, stop.PickupTime, stop.DropTime, stop.Status, 0));
+        return Result<RouteStopDto>.Success(new RouteStopDto(stop.RouteStopId, routeId, stop.Sequence, stop.Name, stop.Address, stop.PickupTime, stop.DropTime, stop.Status, 0, stop.Kind, stop.Latitude, stop.Longitude));
     }
 
     private async Task<RouteStop?> StopOfRouteAsync(int routeId, int stopId, CancellationToken ct)
@@ -186,8 +187,12 @@ public class TransportationService : ITransportationService
         var stop = await StopOfRouteAsync(routeId, stopId, ct);
         if (stop is null) return Result.Failure(StopNotFound);
         var changes = AuditDetails.Changes(("name", stop.Name, r.Name.Trim()), ("address", stop.Address, Blank(r.Address)),
-            ("pickupTime", stop.PickupTime, r.PickupTime), ("dropTime", stop.DropTime, r.DropTime));
+            ("pickupTime", stop.PickupTime, r.PickupTime), ("dropTime", stop.DropTime, r.DropTime),
+            ("kind", stop.Kind, r.Kind ?? stop.Kind), ("latitude", stop.Latitude, r.Latitude), ("longitude", stop.Longitude, r.Longitude));
         if (changes.Count == 0) return Result.Success();
+        stop.Kind = r.Kind ?? stop.Kind;
+        stop.Latitude = r.Latitude;
+        stop.Longitude = r.Longitude;
         stop.Name = r.Name.Trim();
         stop.Address = Blank(r.Address);
         stop.PickupTime = r.PickupTime;
