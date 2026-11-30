@@ -13,7 +13,9 @@ import 'change_password_screen.dart';
 /// The driver's own record as the school office keeps it. Read-only: there is nothing to edit here, only the
 /// password and signing out.
 class ProfileScreen extends StatefulWidget {
-  const ProfileScreen({super.key});
+  /// Inside the menu (the Profile section): the menu's top bar replaces this screen's own.
+  final bool embedded;
+  const ProfileScreen({super.key, this.embedded = false});
 
   @override
   State<ProfileScreen> createState() => _ProfileScreenState();
@@ -88,7 +90,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     ];
 
     return Scaffold(
-      appBar: AppBar(title: const Text('My profile')),
+      appBar: widget.embedded ? null : AppBar(title: const Text('My profile')),
       body: RefreshIndicator(
         onRefresh: _load,
         // Computers and phones held sideways: who and account actions on the left, the record on the right.

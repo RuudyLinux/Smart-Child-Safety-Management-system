@@ -9,7 +9,7 @@ import 'data/driver_api.dart';
 import 'location/geolocator_location_source.dart';
 import 'location/location_tracker.dart';
 import 'features/auth/sign_in_screen.dart';
-import 'features/home/home_screen.dart';
+import 'features/shell/driver_shell.dart';
 import 'rfid/mock_rfid_reader.dart';
 import 'rfid/nfc_rfid_reader.dart';
 import 'rfid/usb_wedge_rfid_reader.dart';
@@ -60,7 +60,7 @@ class DriverApp extends StatelessWidget {
                     ]),
                   ),
                 ),
-              AuthStatus.signedIn => const HomeScreen(),
+              AuthStatus.signedIn => const DriverShell(),
               _ => const SignInScreen(),
             },
           ),
