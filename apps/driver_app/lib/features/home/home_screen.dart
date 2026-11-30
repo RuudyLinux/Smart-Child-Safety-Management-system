@@ -4,6 +4,8 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/layout.dart';
+import '../../offline/saved_scans_card.dart';
+import '../../offline/scan_queue.dart';
 import '../../router.dart';
 import '../../core/theme.dart';
 import '../../data/models.dart';
@@ -93,6 +95,7 @@ class HomeScreen extends StatelessWidget {
                     CgFadeIn(index: 1, child: _Counts(bus: bus, trip: trip)),
                     const SizedBox(height: CgSpace.md),
                     if (app.tracker != null) const GpsCard(),
+                    if (context.watch<ScanQueue?>() != null) const SavedScansCard(),
                   ],
                   end: [_Students(bus: bus, trip: trip)],
                 ),
@@ -160,11 +163,23 @@ class _TripCard extends StatelessWidget {
   }
 
   Future<void> _end(BuildContext context, AppState app) async {
+    // Scans saved without a connection are sent first: once the trip has ended the server refuses them, and those
+    // students would be reported as still on the bus.
+    final queue = context.read<ScanQueue?>();
+    final tripId = trip?.tripId;
+    if (queue != null && tripId != null && queue.pendingForTrip(tripId) > 0) await queue.syncNow();
+    if (!context.mounted) return;
+    final waiting = queue == null || tripId == null ? 0 : queue.pendingForTrip(tripId);
     final ok = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
         title: const Text('End this trip?'),
-        content: const Text('Students still recorded on the bus will be reported to the school office. Nobody is marked as having left the bus.'),
+        content: Text([
+          if (waiting > 0)
+            '$waiting saved scan(s) could not be sent yet (no connection). If you end the trip now, the server refuses them '
+                'and those students are reported as still on the bus. Connect and wait for them to send, if you can.\n',
+          'Students still recorded on the bus will be reported to the school office. Nobody is marked as having left the bus.',
+        ].join('\n')),
         actions: [
           TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
           FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('End trip')),
