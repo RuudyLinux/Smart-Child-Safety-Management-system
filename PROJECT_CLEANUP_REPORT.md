@@ -1,95 +1,119 @@
 # Project cleanup report
 
-Date: 2026-11-15. Branch: `chore/codebase-cleanup` (from `feature/production-free` at `df7bede`).
-Scope: full audit of the repository and the cleanup approved by the owner (stages A to E). Policy: nothing removed
-unless proven unused; no behaviour, architecture, database, API contract or UI change.
+Date: 2026-11-29. Branch: `feat/driver-app-redesign`. Full audit: `PROJECT_STORAGE_AUDIT.md`.
+Policy: remove only what is regenerated automatically or proven unused; no change to behaviour, business rules, UI,
+database schema, migrations, package versions or git history.
 
-The previous cleanup (2026-11-12) left two backup branches that still exist locally:
-`backup/before-project-cleanup` and `backup/head-before-project-cleanup`
-(restore a file with `git checkout backup/before-project-cleanup -- <path>`).
+This replaces the 2026-11-15 report. Still relevant from it: the backup branches `backup/before-project-cleanup` and
+`backup/head-before-project-cleanup` exist locally, and its code-level findings (unused usings, CSS, packages) were
+applied then.
 
-## 1. Audit findings
+## 1. Before and after
 
-| Area | Finding |
-|---|---|
-| Repository | 665 tracked files, 2.2 MB. No build output, logs, dumps or secrets tracked. |
-| .NET packages | All 15 runtime packages used. No known vulnerabilities (direct or transitive). |
-| C# types | No unused types. 28 apparent candidates are discovered at runtime (27 EF Core configurations via `ApplyConfigurationsFromAssembly`) or are extension classes (`ControllerExtensions`). |
-| C# members (compiler analyzers IDE0005/0051/0052/0060/0035) | 15 unnecessary `using` directives outside migrations, 1 unused parameter, 2 EF1002 raw-SQL warnings. |
-| Admin Web | Every view, partial and script referenced; every view has an action. 25 of 410 CSS classes unused. |
-| Guardian app (Flutter) | Every Dart file imported; every package used except `cupertino_icons`. |
-| Face service (Python) | All 8 requirements used at runtime (`uvicorn` runs the server; `cv2` is opencv-python; `PIL` is pillow). |
-| Database | No pending model changes on MySQL or PostgreSQL. Migrations untouched. |
+| Measure | Before | After |
+|---|---:|---:|
+| Project folder on disk (including `.git`) | 12.13 GB (11.30 GiB) | 3.42 GB (3.19 GiB) |
+| Without rebuilt `bin/`, `obj/`, `.dart_tool/` | — | 3.06 GB (2.85 GiB) |
+| Files (excluding `.git`) | 62,385 | 44,034 (mostly the Python environment) |
+| Tracked files | 1,040 | 1,040 |
+| Driver app direct packages | 10 | 9 |
 
-## 2. Files deleted
+**Storage recovered: 8.71 GB net (9.07 GB removed; validation then rebuilt 0.36 GB of `bin/`, `obj/` and
+`.dart_tool/`, which development needs anyway).**
 
-| File | Reason |
-|---|---|
-| `guardian_app/README.md` | Unmodified Flutter template ("A new Flutter project"), unchanged since the first commit; no project-specific content. The root README documents the app. |
-| `PROJECT_CLEANUP_REPORT.md` (2026-11-12 version) | Superseded by this report; its only still-relevant content (the backup branches) is carried over above. |
+| Folder | Before | After |
+|---|---:|---:|
+| `guardian_app` | 3.6 GB | 81 MB |
+| `apps/driver_app` | 3.3 GB | 175 MB |
+| `face-service` | 2.8 GB | 2.89 GB (unchanged; `__pycache__` came back when the tests ran) |
+| `src` | 1.2 GB | 165 MB |
+| `tests` | 0.59 GB | 83 MB |
+| `.git` | 23 MB | 23 MB |
 
-## 3. Files modified
+## 2. What remains and why
+
+| Resource | Size | Why it stays |
+|---|---:|---|
+| `face-service/.venv` | 2.70 GB | The face service's runtime. PyTorch 1.10 GB (anti-spoofing model) and TensorFlow 0.98 GB (DeepFace/ArcFace) are required; the running service, `start.bat` and the scheduled task use this environment. |
+| `face-service/eval/datasets` | 179 MB | LFW evaluation dataset (protected; optional to delete, see section 8) |
+| `.dart_tool/` (both apps) | 214 MB | Flutter package and analysis state, rebuilt by `flutter pub get` |
+| `bin/`, `obj/` | 0.15 GB | .NET build output, rebuilt by `dotnet build` |
+| API logs, last 7 days | 84 MB | Recent logs for debugging |
+| `tests/e2e/node_modules` | 23 MB | Playwright |
+| Source, docs, git | about 30 MB | The project |
+
+## 3. Removed (all git-ignored; each path checked for tracked files first)
+
+| Path | Size | Type |
+|---|---:|---|
+| `guardian_app/build` | 3,057 MB | Flutter build output |
+| `apps/driver_app/build` | 3,029 MB | Flutter build output |
+| `guardian_app/.dart_tool` | 561 MB | Flutter cache |
+| `apps/driver_app/.dart_tool` | 298 MB | Flutter cache |
+| `src/ChildGuard.Api/logs/childguard-api-*.log` dated 2026-09-08 to 2026-11-18 (29 files) | 1,036 MB | old development logs |
+| `tests/ChildGuard.Api.IntegrationTests/bin`, `obj` | 473 MB | build output (included 300+ MB of test-run logs) |
+| `bin/`, `obj/` of the 6 source projects and the unit-test project | 128 MB | build output |
+| `tests/ChildGuard.AdminWeb.Tests` (`bin`, `obj`, then the empty folder) | 23 MB | build output of a test project that was never committed |
+| `tests/e2e/.e2e`, `playwright-report`, `test-results` | 48 MB | E2E stack output |
+| `.playwright-mcp` | 4 MB | old browser-tool screenshots and page dumps (2026-11-05 to 11-07) |
+| `face-service/**/__pycache__` (outside `.venv`) | 0.2 MB | Python bytecode |
+
+The build output that the validation runs produced afterwards (Flutter `build/` 1.1 GB, E2E output 48 MB) was removed
+again the same way.
+
+## 4. Dependencies and code
+
+- **Removed:** `cupertino_icons` from `apps/driver_app/pubspec.yaml`. Not used anywhere. `pubspec.lock` lost only that
+  entry; no other version changed.
+- **Kept:** every other Flutter, NuGet and Python package (each one is imported or registered; details in the audit).
+- **Code:** nothing removed. `dotnet format analyzers` (unused usings, private members, parameters, migrations excluded)
+  and `flutter analyze` found no unused code.
+
+## 5. Changes to stop logs filling the disk again
 
 | File | Change |
 |---|---|
-| 13 C# files (Api, AdminWeb, Application, tests) | 15 unnecessary `using` directives removed (compiler-confirmed). |
-| `Application/Services/VerificationSessionService.cs` | Unused `livenessScore` parameter of `ToDto` removed. The score is still stored on the verification record by `NewRecord`. |
-| `Infrastructure/Repositories/TransportationRepository.cs` | Row locks rewritten as `ExecuteSqlInterpolatedAsync`, like `JourneyRepository`. Same `SELECT … FOR UPDATE` statements, id still a parameter, same lock order and transaction; clears EF1002. |
-| `AdminWeb/wwwroot/css/site.css` | Rules for 25 unused classes removed, 3 rules trimmed of an unused selector, orphaned `@keyframes cg-shimmer` removed, 3 comments that described removed rules removed. |
-| `guardian_app/pubspec.yaml`, `pubspec.lock` | `cupertino_icons` removed; the lockfile lost only that entry. |
-| 2 test `.csproj` files | `coverlet.collector` removed. |
+| `src/ChildGuard.Api/Program.cs` | The rolling log file keeps 14 days instead of Serilog's default 31 (`retainedFileCountLimit: 14`). Only affects local runs; containers already set `LogToFile=false`. |
+| `tests/ChildGuard.Api.IntegrationTests/Infrastructure/ApiFactory.cs` | `LogToFile=false` for the test API: no more 300 MB log file in the test `bin` per run. Console logging unchanged. The integration `bin` is now 40 MB after a run instead of 471 MB. |
 
-## 4–8. Removed code, packages and duplicates
+`.gitignore` already covers every removed folder (checked by recreating each folder and running `git check-ignore`);
+it was not changed.
 
-- **NuGet:** `coverlet.collector` (both test projects). Only used for code-coverage runs; nothing runs coverage.
-- **Flutter:** `cupertino_icons`. No `CupertinoIcons` use anywhere.
-- **Python:** none (all used).
-- **CSS classes removed:** `cg-avatar-stack`, `cg-bar` (nth-child delays), `cg-card--flush`, `cg-card--hover`, `cg-chart__label`,
-  `cg-col`, `cg-dropdown__form`, `cg-dropdown__menu--left`, `cg-face-enrol`, `cg-face-enrol__view`, `cg-iconbtn--bordered`,
-  `cg-modal__panel--wide`, `cg-nav__count`, `cg-nav__count--alert`, `cg-search__empty`, `cg-skeleton` (+ `--circle`, `--text`,
-  `--title`), `cg-stack`, `cg-text-right`, `cg-th-sort__icon`, `cg-tick`, `cg-upload-progress`, `cg-upload-progress__fill`.
-  Checked against all views, scripts and C#, including classes built in code (e.g. `'cg-badge--' + kind`).
-- **Duplicates reviewed and kept:** `ReverseProxySettings` exists in both the API and AdminWeb with identical logic. AdminWeb
-  cannot reference the API project and the shared Application layer has no ASP.NET dependency, so merging them would change
-  the architecture.
+## 6. Preserved
 
-## 9. Local build output cleaned (not in git; regenerated automatically)
+Source, migrations (MySQL and PostgreSQL), configuration, deployment files, Flutter platform folders, the face
+service's environment and evaluation data, database backups (`backups/`), `.env.local`, git history, IDE settings,
+and the uncommitted files `bulk-import-demo/`, `school_bus_routes_demo.json` and `.claude/`.
 
-`guardian_app/build` 2262 MB, `tests/e2e/.e2e` 59 MB, root `node_modules` 17 MB, `tests/e2e/test-results` and
-`playwright-report` 4 MB: about 2.3 GB. Each was confirmed git-ignored with no tracked files inside.
-
-## 10. Before and after
-
-| Measure | Before | After |
-|---|---|---|
-| Tracked files | 665 | 663 |
-| `site.css` | 92,404 bytes, 410 classes | 89,214 bytes, 385 classes |
-| Test-project NuGet references | 9 | 7 |
-| Flutter direct dependencies | 12 | 11 |
-| Unnecessary `using` directives (outside migrations) | 15 | 0 |
-| Build warnings (normal build) | 0 | 0 |
-
-## 11. Verification (after every stage, and again at the end)
+## 7. Verification after cleanup
 
 | Check | Result |
 |---|---|
-| `dotnet build` (solution) | 0 warnings, 0 errors |
-| Migration drift, MySQL and PostgreSQL | No pending model changes |
-| Unit tests | 356/356 |
-| Integration tests (real MariaDB; includes concurrent-assignment lock tests) | 281/281 |
-| Flutter `pub get`, `analyze`, `test`, `build web --release` | Clean, 21/21, web build OK |
-| Face service `pip check`, runtime imports, unit tests | OK, OK, 104/104 |
-| Playwright E2E (Chromium, Firefox, WebKit smoke, 5 responsive viewports, accessibility) | 163/163, after a full stack rebuild |
+| `dotnet build` (solution) | 0 errors, 4 warnings (EF1002 raw-SQL notes in `DatabaseMaintenanceService.cs` and `DriverTripsMigrationTests.cs`; present before the cleanup) |
+| Unit tests | 564/564 |
+| Integration tests, MySQL (real API, auth, authorization, RFID, bus trips, face checks with the stub, uploads) | 387/387 |
+| Integration tests, PostgreSQL | 387/387 |
+| Migration drift, MySQL and PostgreSQL | none (checked before the cleanup on the same model; no model or migration file changed) |
+| Driver app: `pub get`, `analyze`, `test`, `build web --release`, `build apk --release` | clean, 74/74, OK, OK (52.4 MB APK; NFC, camera, GPS and URL-launcher plugins compiled) |
+| Guardian app: `pub get`, `analyze`, `test`, `build web --release` | clean, 28/28, OK |
+| Face service: `pip check`, unit tests, imports (DeepFace, torch, OpenCV, FastAPI), health of the running service | OK, 104/104, OK, `{"status":"ok"}` |
+| Playwright E2E (setup + Chromium, isolated stack) | 152/153 in the full run; the failing test passes on its own (see section 8) |
 
-## 12. Kept on purpose, warnings and risks
+The same suites were green on this branch before the cleanup: unit 564, integration 387 on both databases, driver
+app 74, guardian app 28, Playwright pickup spec 18.
 
-- `neon.ts`, root `package.json` / `package-lock.json`: Neon CLI branch-policy configuration. Not used by the application; kept
-  because it may be part of the database workflow. Delete together if the Neon CLI is not used.
-- Explicit `Microsoft.EntityFrameworkCore(.Relational)` 9.0.19 and `MySqlConnector` 2.6.2 references: deliberate pins to patched
-  versions (MySqlConnector for GHSA-473q-m89c-ghf8).
-- Major upgrades available (EF Core 11, ASP.NET 11 packages, FluentValidation 12, Npgsql 10, MySqlConnector 3) are not
-  compatible with the current stack (Pomelo MySQL is on EF Core 9) and are out of scope for a cleanup.
-- 14 unnecessary `using` directives remain inside applied migrations, which are never edited.
-- Flutter `linux/`, `macos/`, `windows/` folders kept: removing them drops platforms, a product decision.
-- Android and iOS were not built locally; the only Flutter change is removing an unused font package, and the web build passed.
-- Local only: `docs/ChildGuard-System-Overview.pdf` and `.claude/` are untracked and were left untouched.
+## 8. Open points
+
+- **Flaky E2E test:** `dashboard.spec.ts` "a student without a card and without check-in raises alerts" failed once
+  in the full run and passed when run on its own (8/8). Three workers share one database, and the dashboard alert list
+  is capped, so other tests' students can push this test's row out of the list. No dashboard code changed. Fix later
+  by making the test look for its row in a list that is not capped, or run that spec serially.
+- **Log volume:** most API log lines are EF Core SQL at Information level. Adding a Serilog override such as
+  `"Microsoft.EntityFrameworkCore.Database.Command": "Warning"` would cut local logs by roughly 90%. Not done here,
+  because it changes what developers see in the logs.
+- **Optional:** `face-service/eval/datasets/lfw_download/lfw.tgz` (172 MB) is needed only to measure recognition
+  accuracy and can be downloaded again with `eval/prepare_lfw.py`. Left in place because datasets are protected.
+- **Each Flutter Android build adds about 1 GB** of `build/` output per app. Run `flutter clean` in the app folder
+  after release builds to reclaim it.
+- **Kept on purpose (from 2026-11-15, still true):** `neon.ts` and the root `package.json` / `package-lock.json` (Neon
+  CLI configuration); pinned EF Core 9.0.19 and MySqlConnector 2.6.2 references; the 4 build warnings above.
