@@ -10,7 +10,7 @@ Cost: ₹0. Nothing here needs a paid plan, a card, or a domain.
 | Guardian app (web) | GitHub Pages, built by `.github/workflows/guardian-web-pages.yml` | `https://ruudylinux.github.io/Smart-Child-Safety-Management-system/` |
 | Face service | the school's PC, public only through a Tailscale Funnel, key-protected | see limits |
 | Email | Resend (sandbox) | see limits |
-| Guardian app (Android) | not published | needs Firebase config and a distribution decision |
+| Driver and guardian apps (Android) | GitHub Releases, signed APKs, built by `.github/workflows/android-release.yml` | push needs a Firebase project, see `docs/ANDROID_RELEASE.md` |
 
 Both Render services deploy from branch `feature/production-free` with **auto-deploy off**: nothing reaches
 production unless someone presses *Manual Deploy* (Render dashboard) or calls the deploy API.

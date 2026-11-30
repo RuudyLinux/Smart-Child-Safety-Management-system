@@ -66,3 +66,10 @@ tests/e2e/reports/evidence/
 !.env.example
 .neon
 node_modules/
+
+# Firebase client config and Android signing key: written by CI from secrets, never committed
+**/google-services.json
+**/GoogleService-Info.plist
+**/key.properties
+*.jks
+*.keystore
