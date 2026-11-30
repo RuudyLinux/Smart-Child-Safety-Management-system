@@ -56,8 +56,10 @@ class _LoginScreenState extends State<LoginScreen> {
       title: 'Welcome back',
       subtitle: "Sign in to see your children's safety status.",
       error: auth.lastError,
-      footer: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
+      // Wraps onto two lines with large text or a narrow phone instead of running off the screen.
+      footer: Wrap(
+        alignment: WrapAlignment.center,
+        crossAxisAlignment: WrapCrossAlignment.center,
         children: [
           const Text("Don't have an account?", style: CgText.small),
           TextButton(

@@ -10,6 +10,8 @@ import '../../widgets/cg.dart';
 import '../../widgets/ui.dart';
 import '../emergency/emergency_screen.dart';
 import '../profile/profile_screen.dart';
+import '../shell/driver_shell.dart';
+import '../students/students_screen.dart';
 import '../verify/verify_screen.dart';
 import 'gps_card.dart';
 
@@ -29,6 +31,8 @@ class HomeScreen extends StatelessWidget {
     final bus = app.bus;
     final trip = app.trip;
     final name = app.driverName ?? home?.fullName ?? 'Driver';
+    // Inside the menu the top bar holds the brand, refresh and profile; on its own this screen shows them itself.
+    final shell = context.read<ShellController?>();
 
     final short = CgLayout.isShort(context);
     final gutter = CgLayout.gutter(context);
@@ -42,8 +46,10 @@ class HomeScreen extends StatelessWidget {
             wideMaxWidth: wideMaxWidth,
             padding: EdgeInsets.fromLTRB(gutter, CgSpace.sm, gutter, CgSpace.xxl),
             children: [
-              _Header(name: name, employeeCode: app.employeeCode ?? home?.employeeCode),
-              SizedBox(height: CgLayout.gap(context)),
+              if (shell == null) ...[
+                _Header(name: name, employeeCode: app.employeeCode ?? home?.employeeCode),
+                SizedBox(height: CgLayout.gap(context)),
+              ],
               Text(_greeting(name), style: short ? CgText.h2 : CgText.h1),
               const SizedBox(height: 2),
               Text(
@@ -66,8 +72,9 @@ class HomeScreen extends StatelessWidget {
                       FilledButton.icon(
                         key: const Key('open-verify'),
                         style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(56)),
-                        onPressed: () =>
-                            Navigator.of(context).push(MaterialPageRoute(builder: (_) => VerifyScreen(trip: trip!, bus: bus))),
+                        onPressed: () => shell != null
+                            ? shell.go(DriverTab.verify)
+                            : Navigator.of(context).push(MaterialPageRoute(builder: (_) => VerifyScreen(trip: trip!, bus: bus))),
                         icon: const Icon(Icons.contactless_outlined),
                         label: const Text('Verify student'),
                       ),
@@ -301,17 +308,10 @@ class _Students extends StatelessWidget {
                   divider: i != roster.length - 1,
                   leading: CgAvatar(name: s.fullName, size: 36),
                   title: s.fullName,
-                  subtitle: (morning ? s.pickupStopIssue : s.dropStopIssue) ??
-                      [if (s.grade != null) 'Class ${s.grade}', ?(morning ? s.pickupStopName : s.dropStopName)].join(' · '),
-                  trailing: _badge(s, morning),
+                  subtitle: rosterSubtitle(s, morning),
+                  trailing: rosterBadge(s, morning),
                 ),
             ]),
     );
-  }
-
-  static Widget _badge(RosterStudent s, bool morning) {
-    if (s.onBus) return CgBadge.success('On bus', icon: Icons.event_seat_rounded);
-    if ((morning ? s.pickupStopIssue : s.dropStopIssue) != null) return CgBadge.error('Stop issue', icon: Icons.error_outline_rounded);
-    return s.lastEventToday == null ? CgBadge.neutral('Not scanned') : CgBadge.neutral(checkpointLabel(s.lastEventToday));
   }
 }

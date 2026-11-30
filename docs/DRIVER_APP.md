@@ -241,7 +241,7 @@ by the logging sender.
 
 ## 5e. Driver profile
 
-Driver app → dashboard → the avatar (top right) → **My profile**. It shows:
+Driver app → **Profile** in the menu (or the driver's name at the foot of the sidebar on a computer). It shows:
 
 - name, employee ID and photo (initials when there is none)
 - assigned bus, registration and route, or "No bus assigned"
@@ -255,6 +255,24 @@ Driver app → dashboard → the avatar (top right) → **My profile**. It shows
 Nothing on this screen can be edited. The school office keeps the record in admin web (Transportation → the
 driver). If the API is older than the profile endpoint, the screen still shows the name and employee ID, says the
 other details could not be loaded, and offers *Try again*.
+
+## 5f. Navigation and screen sizes
+
+After sign-in the app has four sections: **Home** (trip controls, counts, GPS), **Students** (the bus roster with
+search and All / On bus / Not boarded / Stop issue filters), **Verify** (card and guardian face; without an active
+trip it says why and links back to Home) and **Profile**.
+
+| Screen | Menu | Layout |
+|---|---|---|
+| Phone, upright (below 600 px) | bottom bar | one column |
+| Tablet, upright (600–1023 px) | side rail with labels | one wider column |
+| Phone held sideways (700 px+ wide, under 500 px tall) | side rail | two columns, shorter top bar |
+| Tablet sideways, laptop, desktop (1024 px+) | sidebar with the driver's name | two columns |
+
+Two columns: Home (trip, actions, counts, GPS | students), Verify (steps, stop, student | card or face step),
+Emergency (call 112 | report), Profile (identity, security | record). The red **SOS** button is in the top bar of
+every section except Home, which has its own large SOS button. Emergency always opens as a separate page, so a stray
+tap sends nothing.
 
 ## 6. Offline
 
