@@ -101,6 +101,43 @@ void main() {
     semantics.dispose();
   });
 
+  void screenSize(WidgetTester tester, Size size) {
+    tester.view.physicalSize = size;
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+  }
+
+  testWidgets('computer: the students sit beside the trip, not below it', (tester) async {
+    screenSize(tester, const Size(1440, 900));
+    await pump(tester, TripState.active);
+    expect(tester.takeException(), isNull);
+    final trip = tester.getTopLeft(find.text('Trip'));
+    final students = tester.getTopLeft(find.text('Students (2)'));
+    expect(students.dx, greaterThan(trip.dx + 400));
+    // Same row; the trip card may still be finishing its 6 px fade-in slide.
+    expect((students.dy - trip.dy).abs(), lessThan(10));
+  });
+
+  testWidgets('phone held sideways: two columns, no layout errors', (tester) async {
+    screenSize(tester, const Size(740, 360));
+    await pump(tester, TripState.active);
+    expect(tester.takeException(), isNull);
+    expect(tester.getTopLeft(find.text('Students (2)')).dx, greaterThan(tester.getTopLeft(find.text('Trip')).dx + 200));
+  });
+
+  testWidgets('phone and tablet: one column, students below the trip', (tester) async {
+    for (final size in [const Size(360, 800), const Size(820, 1180)]) {
+      screenSize(tester, size);
+      await pump(tester, TripState.active);
+      expect(tester.takeException(), isNull);
+      await tester.scrollUntilVisible(find.text('Students (2)'), 200);
+      final trip = tester.getTopLeft(find.text('Trip', skipOffstage: false));
+      final students = tester.getTopLeft(find.text('Students (2)'));
+      expect((students.dx - trip.dx).abs(), lessThan(4), reason: '$size');
+      expect(students.dy, greaterThan(trip.dy), reason: '$size');
+    }
+  });
+
   testWidgets('the avatar opens the profile', (tester) async {
     await pump(tester, TripState.active);
     await tester.tap(find.byKey(const Key('open-profile')));
