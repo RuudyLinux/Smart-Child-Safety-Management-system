@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import 'core/api_client.dart';
+import 'core/layout.dart';
 import 'core/session_store.dart';
 import 'core/theme.dart';
 import 'data/driver_api.dart';
@@ -41,6 +42,13 @@ class DriverApp extends StatelessWidget {
           debugShowCheckedModeBanner: false,
           theme: buildTheme(),
           themeMode: ThemeMode.light,
+          // A phone held sideways has little height: a shorter top bar leaves more room for the page.
+          builder: (context, child) => CgLayout.isShort(context)
+              ? Theme(
+                  data: Theme.of(context).copyWith(appBarTheme: Theme.of(context).appBarTheme.copyWith(toolbarHeight: 48)),
+                  child: child!,
+                )
+              : child!,
           home: Consumer<AppState>(
             builder: (_, s, _) => switch (s.status) {
               AuthStatus.loading => const Scaffold(

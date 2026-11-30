@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/api_client.dart';
+import '../../core/layout.dart';
 import '../../core/theme.dart';
 import '../../data/models.dart';
 import '../../state/app_state.dart';
@@ -67,14 +68,35 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final code = p?.employeeCode ?? app.employeeCode ?? app.home?.employeeCode;
     final photo = p != null && p.hasPhoto ? app.client.url('/api/driver/profile/photo') : null;
 
+    final twoColumns = CgLayout.useTwoColumns(context);
+    final details = <Widget>[
+      if (_loading && p == null)
+        const Padding(padding: EdgeInsets.all(CgSpace.xl), child: Center(child: CircularProgressIndicator()))
+      else if (p == null)
+        CgAlert(
+          tone: CgTone.warning,
+          title: 'Your other details could not be loaded.',
+          message: _error,
+          action: TextButton.icon(
+            style: TextButton.styleFrom(padding: EdgeInsets.zero, foregroundColor: CgColors.warning),
+            onPressed: _load,
+            icon: const Icon(Icons.refresh_rounded, size: 16),
+            label: const Text('Try again'),
+          ),
+        )
+      else ..._details(p),
+    ];
+
     return Scaffold(
       appBar: AppBar(title: const Text('My profile')),
       body: RefreshIndicator(
         onRefresh: _load,
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 640),
-            child: ListView(padding: const EdgeInsets.all(CgSpace.md), children: [
+        // Computers and phones held sideways: who and account actions on the left, the record on the right.
+        child: CgPageBody(children: [
+          CgSplit(
+            startFlex: 2,
+            endFlex: 3,
+            start: [
               CgGlass(
                 padding: const EdgeInsets.fromLTRB(CgSpace.lg, CgSpace.xl, CgSpace.lg, CgSpace.lg),
                 child: Column(children: [
@@ -87,21 +109,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 ]),
               ),
               const SizedBox(height: CgSpace.md),
-              if (_loading && p == null)
-                const Padding(padding: EdgeInsets.all(CgSpace.xl), child: Center(child: CircularProgressIndicator()))
-              else if (p == null)
-                CgAlert(
-                  tone: CgTone.warning,
-                  title: 'Your other details could not be loaded.',
-                  message: _error,
-                  action: TextButton.icon(
-                    style: TextButton.styleFrom(padding: EdgeInsets.zero, foregroundColor: CgColors.warning),
-                    onPressed: _load,
-                    icon: const Icon(Icons.refresh_rounded, size: 16),
-                    label: const Text('Try again'),
-                  ),
-                )
-              else ..._details(p),
+              if (!twoColumns) ...details,
               const CgAlert(
                 tone: CgTone.info,
                 icon: Icons.admin_panel_settings_outlined,
@@ -125,10 +133,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 label: const Text('Sign out'),
                 onPressed: _signOut,
               ),
-              const SizedBox(height: CgSpace.xl),
-            ]),
+            ],
+            end: [if (twoColumns) ...details],
           ),
-        ),
+          const SizedBox(height: CgSpace.xl),
+        ]),
       ),
     );
   }

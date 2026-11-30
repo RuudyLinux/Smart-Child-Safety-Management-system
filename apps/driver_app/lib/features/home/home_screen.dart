@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
+import '../../core/layout.dart';
 import '../../core/theme.dart';
 import '../../data/models.dart';
 import '../../state/app_state.dart';
@@ -13,11 +14,13 @@ import '../verify/verify_screen.dart';
 import 'gps_card.dart';
 
 /// Dashboard: greeting, the trip and its controls, Verify student and Emergency, live counts, GPS and the students.
-/// One column, capped in width so it also reads well in a desktop browser.
+/// Phones: one column. Computers, wide tablets and phones held sideways: trip, actions, counts and GPS on the left,
+/// the students on the right.
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
 
   static const double maxWidth = 760;
+  static const double wideMaxWidth = 1240;
 
   @override
   Widget build(BuildContext context) {
@@ -27,32 +30,37 @@ class HomeScreen extends StatelessWidget {
     final trip = app.trip;
     final name = app.driverName ?? home?.fullName ?? 'Driver';
 
+    final short = CgLayout.isShort(context);
+    final gutter = CgLayout.gutter(context);
     return Scaffold(
       body: SafeArea(
         bottom: false,
         child: RefreshIndicator(
           onRefresh: app.loadHome,
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: maxWidth),
-              child: ListView(
-                padding: const EdgeInsets.fromLTRB(CgSpace.md, CgSpace.sm, CgSpace.md, CgSpace.xxl),
-                children: [
-                  _Header(name: name, employeeCode: app.employeeCode ?? home?.employeeCode),
-                  const SizedBox(height: CgSpace.lg),
-                  Text(_greeting(name), style: CgText.h1),
-                  const SizedBox(height: 2),
-                  Text(
-                    [DateFormat('EEEE, d MMMM').format(DateTime.now()), if (bus != null) bus.busNumber].join(' · '),
-                    style: CgText.small,
-                  ),
-                  const SizedBox(height: CgSpace.lg),
-                  if (app.homeError != null) StatusBanner.error(app.homeError!),
-                  if (home == null && app.homeError == null)
-                    const Padding(padding: EdgeInsets.all(CgSpace.xxxl), child: Center(child: CircularProgressIndicator())),
-                  if (home != null && bus == null)
-                    const StatusBanner.warning('You are not assigned to a bus. Ask the school office to assign you as a bus driver.'),
-                  if (bus != null) ...[
+          child: CgPageBody(
+            narrowMaxWidth: maxWidth,
+            wideMaxWidth: wideMaxWidth,
+            padding: EdgeInsets.fromLTRB(gutter, CgSpace.sm, gutter, CgSpace.xxl),
+            children: [
+              _Header(name: name, employeeCode: app.employeeCode ?? home?.employeeCode),
+              SizedBox(height: CgLayout.gap(context)),
+              Text(_greeting(name), style: short ? CgText.h2 : CgText.h1),
+              const SizedBox(height: 2),
+              Text(
+                [DateFormat('EEEE, d MMMM').format(DateTime.now()), if (bus != null) bus.busNumber].join(' · '),
+                style: CgText.small,
+              ),
+              SizedBox(height: CgLayout.gap(context)),
+              if (app.homeError != null) StatusBanner.error(app.homeError!),
+              if (home == null && app.homeError == null)
+                const Padding(padding: EdgeInsets.all(CgSpace.xxxl), child: Center(child: CircularProgressIndicator())),
+              if (home != null && bus == null)
+                const StatusBanner.warning('You are not assigned to a bus. Ask the school office to assign you as a bus driver.'),
+              if (bus != null)
+                CgSplit(
+                  startFlex: 5,
+                  endFlex: 4,
+                  start: [
                     CgFadeIn(child: _TripCard(trip: trip, bus: bus)),
                     if (trip?.state == TripState.active) ...[
                       FilledButton.icon(
@@ -72,15 +80,14 @@ class HomeScreen extends StatelessWidget {
                       icon: const Icon(Icons.sos),
                       label: const Text('Emergency / SOS'),
                     ),
-                    const SizedBox(height: CgSpace.lg),
+                    SizedBox(height: CgLayout.gap(context)),
                     CgFadeIn(index: 1, child: _Counts(bus: bus, trip: trip)),
                     const SizedBox(height: CgSpace.md),
                     if (app.tracker != null) const GpsCard(),
-                    _Students(bus: bus, trip: trip),
                   ],
-                ],
-              ),
-            ),
+                  end: [_Students(bus: bus, trip: trip)],
+                ),
+            ],
           ),
         ),
       ),
