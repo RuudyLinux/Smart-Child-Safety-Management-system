@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/layout.dart';
+import '../../router.dart';
 import '../../core/theme.dart';
 import '../../data/models.dart';
 import '../../state/app_state.dart';
@@ -32,7 +34,7 @@ class HomeScreen extends StatelessWidget {
     final trip = app.trip;
     final name = app.driverName ?? home?.fullName ?? 'Driver';
     // Inside the menu the top bar holds the brand, refresh and profile; on its own this screen shows them itself.
-    final shell = context.read<ShellController?>();
+    final shell = GoRouter.maybeOf(context) != null;
 
     final short = CgLayout.isShort(context);
     final gutter = CgLayout.gutter(context);
@@ -46,7 +48,7 @@ class HomeScreen extends StatelessWidget {
             wideMaxWidth: wideMaxWidth,
             padding: EdgeInsets.fromLTRB(gutter, CgSpace.sm, gutter, CgSpace.xxl),
             children: [
-              if (shell == null) ...[
+              if (!shell) ...[
                 _Header(name: name, employeeCode: app.employeeCode ?? home?.employeeCode),
                 SizedBox(height: CgLayout.gap(context)),
               ],
@@ -72,8 +74,8 @@ class HomeScreen extends StatelessWidget {
                       FilledButton.icon(
                         key: const Key('open-verify'),
                         style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(56)),
-                        onPressed: () => shell != null
-                            ? shell.go(DriverTab.verify)
+                        onPressed: () => shell
+                            ? goToTab(context, DriverTab.verify)
                             : Navigator.of(context).push(MaterialPageRoute(builder: (_) => VerifyScreen(trip: trip!, bus: bus))),
                         icon: const Icon(Icons.contactless_outlined),
                         label: const Text('Verify student'),
@@ -83,7 +85,7 @@ class HomeScreen extends StatelessWidget {
                     FilledButton.icon(
                       key: const Key('open-emergency'),
                       style: FilledButton.styleFrom(backgroundColor: CgColors.errorText, minimumSize: const Size.fromHeight(56)),
-                      onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const EmergencyScreen())),
+                      onPressed: () => openPage(context, Paths.emergency, () => const EmergencyScreen()),
                       icon: const Icon(Icons.sos),
                       label: const Text('Emergency / SOS'),
                     ),

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import 'core/api_client.dart';
@@ -8,13 +9,11 @@ import 'core/theme.dart';
 import 'data/driver_api.dart';
 import 'location/geolocator_location_source.dart';
 import 'location/location_tracker.dart';
-import 'features/auth/sign_in_screen.dart';
-import 'features/shell/driver_shell.dart';
 import 'rfid/mock_rfid_reader.dart';
 import 'rfid/nfc_rfid_reader.dart';
 import 'rfid/usb_wedge_rfid_reader.dart';
+import 'router.dart';
 import 'state/app_state.dart';
-import 'widgets/cg.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -25,23 +24,37 @@ void main() {
   runApp(DriverApp(app: app, readers: RfidReaderFactory.forPlatform(usb: UsbWedgeRfidReader(), nfc: NfcRfidReader())));
 }
 
-class DriverApp extends StatelessWidget {
+class DriverApp extends StatefulWidget {
   final AppState app;
   final RfidReaderFactory readers;
   const DriverApp({super.key, required this.app, required this.readers});
 
   @override
+  State<DriverApp> createState() => _DriverAppState();
+}
+
+class _DriverAppState extends State<DriverApp> {
+  late final GoRouter _router = buildRouter(widget.app);
+
+  @override
+  void dispose() {
+    _router.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) => MultiProvider(
         providers: [
-          ChangeNotifierProvider.value(value: app),
-          if (app.tracker != null) ChangeNotifierProvider.value(value: app.tracker!),
-          Provider.value(value: readers),
+          ChangeNotifierProvider.value(value: widget.app),
+          if (widget.app.tracker != null) ChangeNotifierProvider.value(value: widget.app.tracker!),
+          Provider.value(value: widget.readers),
         ],
-        child: MaterialApp(
+        child: MaterialApp.router(
           title: 'ChildGuard Driver',
           debugShowCheckedModeBanner: false,
           theme: buildTheme(),
           themeMode: ThemeMode.light,
+          routerConfig: _router,
           // A phone held sideways has little height: a shorter top bar leaves more room for the page.
           builder: (context, child) => CgLayout.isShort(context)
               ? Theme(
@@ -49,21 +62,6 @@ class DriverApp extends StatelessWidget {
                   child: child!,
                 )
               : child!,
-          home: Consumer<AppState>(
-            builder: (_, s, _) => switch (s.status) {
-              AuthStatus.loading => const Scaffold(
-                  body: Center(
-                    child: Column(mainAxisSize: MainAxisSize.min, children: [
-                      CgBrandMark(size: 52),
-                      SizedBox(height: CgSpace.lg),
-                      SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.5)),
-                    ]),
-                  ),
-                ),
-              AuthStatus.signedIn => const DriverShell(),
-              _ => const SignInScreen(),
-            },
-          ),
         ),
       );
 }
