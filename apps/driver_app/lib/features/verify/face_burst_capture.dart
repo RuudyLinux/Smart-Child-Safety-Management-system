@@ -200,7 +200,7 @@ class _FaceBurstCaptureState extends State<FaceBurstCapture> {
         ),
       ),
       const SizedBox(height: 12),
-      if (_error != null) Text(_error!, style: const TextStyle(color: CgColors.danger)),
+      if (_error != null) Text(_error!, style: const TextStyle(color: CgColors.errorText)),
       if (_running) Text('Recording… $_taken pictures', textAlign: TextAlign.center, style: const TextStyle(color: CgColors.textMuted)),
       const SizedBox(height: 8),
       FilledButton.icon(

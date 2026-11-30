@@ -102,6 +102,23 @@ public class DriverController : ControllerBase
     [HttpGet("me")]
     public async Task<IActionResult> Me(CancellationToken ct) => FromResult(await _trips.GetHomeAsync(this.GetUserId(), ct));
 
+    /// <summary>The driver's own record and buses. Read-only: only admins change these details.</summary>
+    [HttpGet("profile")]
+    public async Task<IActionResult> Profile([FromServices] IDriverProfileService profiles, CancellationToken ct)
+    {
+        var result = await profiles.GetAsync(this.GetUserId(), ct);
+        return result.Succeeded ? Ok(result.Value) : NotFound(new { message = result.Error });
+    }
+
+    [HttpGet("profile/photo")]
+    public async Task<IActionResult> ProfilePhoto([FromServices] IPhotoService photos, CancellationToken ct)
+    {
+        var result = await photos.GetDriverPhotoAsync(this.GetUserId(), ct);
+        if (!result.Succeeded) return NotFound(new { message = result.Error });
+        Response.Headers.CacheControl = "private, max-age=60";
+        return File(result.Value!.Data, result.Value.ContentType);
+    }
+
     [HttpPost("trips")]
     public async Task<IActionResult> Start(StartTripRequest request, [FromServices] IValidator<StartTripRequest> validator, CancellationToken ct)
     {

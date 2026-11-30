@@ -38,7 +38,26 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Could not create the scratch database.' }
     & $psql @common -d $scratch -v ON_ERROR_STOP=1 -q -c 'create extension if not exists citext'
 
-    & (Join-Path $PgBin 'pg_restore.exe') @common -d $scratch --no-owner --no-privileges --exit-on-error $BackupFile
+    # Neon installs platform extensions that a local server does not have. Only these known ones may be skipped, and
+    # only when the scratch server really lacks them; any other missing extension still fails the verification.
+    $platformOnly = @('pg_session_jwt', 'neon', 'neon_superuser')
+    $available = @(& $psql @common -d $scratch -At -c 'select name from pg_available_extensions')
+    $skip = @($platformOnly | Where-Object { $available -notcontains $_ })
+
+    $pgRestore = Join-Path $PgBin 'pg_restore.exe'
+    $toc = & $pgRestore --list $BackupFile
+    if ($LASTEXITCODE -ne 0) { throw 'The archive does not read back (pg_restore --list failed).' }
+    if ($skip.Count) {
+        $pattern = ' EXTENSION (- )?(' + (($skip | ForEach-Object { [regex]::Escape($_) }) -join '|') + ')( |$)'
+        $skipped = @($toc | Where-Object { $_ -match $pattern })
+        $toc = $toc | Where-Object { $_ -notmatch $pattern }
+        if ($skipped.Count) { Write-Host "Skipped platform-only extension entries: $($skipped.Count) ($($skip -join ', '))" }
+    }
+    $list = [System.IO.Path]::GetTempFileName()
+    $toc | Set-Content -Encoding ascii $list
+
+    try { & $pgRestore @common -d $scratch --no-owner --no-privileges --exit-on-error -L $list $BackupFile }
+    finally { Remove-Item $list -ErrorAction SilentlyContinue }
     if ($LASTEXITCODE -ne 0) { throw "pg_restore failed (exit $LASTEXITCODE)." }
 
     $countSql = @'

@@ -16,7 +16,14 @@ public interface IDriverAccessRepository
     Task<DriverDevice?> GetDeviceAsync(int deviceId, CancellationToken ct = default);
     Task<List<DriverDevice>> ListDevicesAsync(int driverId, CancellationToken ct = default);
     Task AddDeviceAsync(DriverDevice device, CancellationToken ct = default);
+    Task<bool> HasPhotoAsync(int driverId, CancellationToken ct = default);
     Task SaveChangesAsync(CancellationToken ct = default);
+}
+
+/// <summary>The signed-in driver's own record for the app's profile screen. Read-only; admins own every detail.</summary>
+public interface IDriverProfileService
+{
+    Task<Result<DriverProfileDto>> GetAsync(int driverId, CancellationToken ct = default);
 }
 
 /// <summary>Issues the signed token for a driver on one activated device.</summary>

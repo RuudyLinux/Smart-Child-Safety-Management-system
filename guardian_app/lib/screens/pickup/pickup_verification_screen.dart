@@ -3,7 +3,6 @@ import 'package:provider/provider.dart';
 import '../../core/responsive.dart';
 import '../../providers/auth_provider.dart';
 import '../../widgets/cg_ui.dart';
-import '../face/face_registration_screen.dart';
 
 /// Guardian-side pickup verification info screen. The actual RFID scan and
 /// live face-verification capture happen at the school's operational
@@ -34,13 +33,9 @@ class PickupVerificationScreen extends StatelessWidget {
           CgAlert(
             tone: registered ? CgTone.success : CgTone.warning,
             title: registered ? 'Your face is registered' : 'Face not registered yet',
-            message: registered ? 'You can be verified for pickup at school.' : 'Register your face so staff can verify you at pickup time.',
-            action: registered
-                ? null
-                : ElevatedButton(
-                    onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const FaceRegistrationScreen())),
-                    child: const Text('Register face now'),
-                  ),
+            message: registered
+                ? 'You can be verified for pickup at school. Face photos are managed by the school office.'
+                : 'Ask the school office to register your face so staff can verify you at pickup time.',
           ),
           CgCard(
             title: 'The steps',
