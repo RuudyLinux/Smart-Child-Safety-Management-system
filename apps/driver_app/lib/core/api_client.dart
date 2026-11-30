@@ -52,6 +52,12 @@ class ApiClient {
         if (token != null) 'Authorization': 'Bearer $token',
       };
 
+  /// Absolute URL for a path, for `Image.network`.
+  String url(String path) => '$baseUrl$path';
+
+  /// Just the bearer token, for image requests.
+  Map<String, String> get authHeaders => {if (token != null) 'Authorization': 'Bearer $token'};
+
   Future<dynamic> get(String path) => _send(() => _http.get(Uri.parse('$baseUrl$path'), headers: _headers), _timeout);
 
   Future<dynamic> post(String path, [Object? body, bool upload = false]) => _send(

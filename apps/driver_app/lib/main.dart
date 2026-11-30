@@ -13,6 +13,7 @@ import 'rfid/mock_rfid_reader.dart';
 import 'rfid/nfc_rfid_reader.dart';
 import 'rfid/usb_wedge_rfid_reader.dart';
 import 'state/app_state.dart';
+import 'widgets/cg.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -42,7 +43,15 @@ class DriverApp extends StatelessWidget {
           themeMode: ThemeMode.light,
           home: Consumer<AppState>(
             builder: (_, s, _) => switch (s.status) {
-              AuthStatus.loading => const Scaffold(body: Center(child: CircularProgressIndicator())),
+              AuthStatus.loading => const Scaffold(
+                  body: Center(
+                    child: Column(mainAxisSize: MainAxisSize.min, children: [
+                      CgBrandMark(size: 52),
+                      SizedBox(height: CgSpace.lg),
+                      SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.5)),
+                    ]),
+                  ),
+                ),
               AuthStatus.signedIn => const HomeScreen(),
               _ => const SignInScreen(),
             },

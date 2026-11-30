@@ -54,6 +54,7 @@ public static class DependencyInjection
         services.AddScoped<IDriverAccessRepository, DriverAccessRepository>();
         services.AddSingleton(config.GetSection("DriverAuth").Get<DriverAuthOptions>() ?? new DriverAuthOptions());
         services.AddScoped<IDriverAuthService, DriverAuthService>();
+        services.AddScoped<IDriverProfileService, DriverProfileService>();
         services.AddScoped<ITripRepository, TripRepository>();
         services.AddScoped<ITripService, TripService>();
         services.AddScoped<ITripHandoverService, TripHandoverService>();

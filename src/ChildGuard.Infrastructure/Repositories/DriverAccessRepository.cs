@@ -37,5 +37,8 @@ public class DriverAccessRepository : IDriverAccessRepository
     public async Task AddDeviceAsync(DriverDevice device, CancellationToken ct = default) =>
         await _db.DriverDevices.AddAsync(device, ct);
 
+    public Task<bool> HasPhotoAsync(int driverId, CancellationToken ct = default) =>
+        _db.DriverPhotos.AnyAsync(p => p.DriverId == driverId, ct);
+
     public Task SaveChangesAsync(CancellationToken ct = default) => _db.SaveChangesAsync(ct);
 }

@@ -339,3 +339,99 @@ String checkpointLabel(String? eventType) => switch (eventType) {
       'BusDropoff' => 'Bus drop-off',
       _ => 'Checkpoint',
     };
+
+class DriverProfileBus {
+  final int busId;
+  final String busNumber;
+  final String? registrationNumber;
+  final String? routeName;
+
+  DriverProfileBus(this.busId, this.busNumber, this.registrationNumber, this.routeName);
+
+  factory DriverProfileBus.fromJson(Map<String, dynamic> j) => DriverProfileBus(
+        _int(j['busId'])!,
+        j['busNumber'] as String? ?? '',
+        j['registrationNumber'] as String?,
+        j['routeName'] as String?,
+      );
+}
+
+/// A calendar date from the API ("2027-01-31"). Kept as a plain date: no time-zone shift.
+DateTime? _dateOnly(dynamic v) {
+  if (v is! String || v.length < 10) return null;
+  final d = DateTime.tryParse(v.substring(0, 10));
+  return d == null ? null : DateTime(d.year, d.month, d.day);
+}
+
+/// The driver's own record as the school office keeps it. Read-only in the app.
+class DriverProfile {
+  final int driverId;
+  final String fullName;
+  final String? employeeCode;
+  final String? phone;
+  final String? email;
+
+  /// The postal address in one line, or null when the office has none.
+  final String? address;
+  final String? licenseNumber;
+  final String? licenseCategory;
+  final DateTime? licenseExpiresOn;
+  final DateTime? joinedOn;
+  final String? emergencyContactName;
+  final String? emergencyContactPhone;
+  final bool hasPhoto;
+  final List<DriverProfileBus> buses;
+
+  DriverProfile(
+      {required this.driverId,
+      required this.fullName,
+      this.employeeCode,
+      this.phone,
+      this.email,
+      this.address,
+      this.licenseNumber,
+      this.licenseCategory,
+      this.licenseExpiresOn,
+      this.joinedOn,
+      this.emergencyContactName,
+      this.emergencyContactPhone,
+      this.hasPhoto = false,
+      this.buses = const []});
+
+  static String? _addressLine(dynamic a) {
+    if (a is! Map) return null;
+    final parts = ['line1', 'line2', 'locality', 'landmark', 'city', 'district', 'state', 'postalCode', 'country']
+        .map((k) => (a[k] as String?)?.trim())
+        .whereType<String>()
+        .where((p) => p.isNotEmpty)
+        .toList();
+    return parts.isEmpty ? null : parts.join(', ');
+  }
+
+  factory DriverProfile.fromJson(Map<String, dynamic> j) => DriverProfile(
+        driverId: _int(j['driverId'])!,
+        fullName: j['fullName'] as String? ?? '',
+        employeeCode: j['employeeCode'] as String?,
+        phone: j['phone'] as String?,
+        email: j['email'] as String?,
+        address: _addressLine(j['address']),
+        licenseNumber: j['licenseNumber'] as String?,
+        licenseCategory: j['licenseCategory'] as String?,
+        licenseExpiresOn: _dateOnly(j['licenseExpiresOn']),
+        joinedOn: _dateOnly(j['joinedOn']),
+        emergencyContactName: j['emergencyContactName'] as String?,
+        emergencyContactPhone: j['emergencyContactPhone'] as String?,
+        hasPhoto: j['hasPhoto'] == true,
+        buses: _list(j['buses']).map(DriverProfileBus.fromJson).toList(),
+      );
+}
+
+/// 'expired' (before today), 'soon' (today up to 30 days ahead), 'ok', or 'none' when no expiry date is known.
+String licenceState(DateTime? expires, DateTime today) {
+  if (expires == null) return 'none';
+  final e = DateTime(expires.year, expires.month, expires.day);
+  final t = DateTime(today.year, today.month, today.day);
+  if (e.isBefore(t)) return 'expired';
+  if (!e.isAfter(t.add(const Duration(days: 30)))) return 'soon';
+  return 'ok';
+}
