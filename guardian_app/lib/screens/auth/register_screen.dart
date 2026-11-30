@@ -53,8 +53,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
       subtitle: 'Register as a guardian. Your school links your children to this account.',
       showBack: true,
       error: _error,
-      footer: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
+      // Wraps onto two lines with large text or a narrow phone instead of running off the screen.
+      footer: Wrap(
+        alignment: WrapAlignment.center,
+        crossAxisAlignment: WrapCrossAlignment.center,
         children: [
           const Text('Already registered?', style: CgText.small),
           TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Sign in')),

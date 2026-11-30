@@ -44,13 +44,26 @@ class CgNavRail extends StatelessWidget {
   @override
   Widget build(BuildContext context) => DecoratedBox(
         decoration: const BoxDecoration(border: Border(right: BorderSide(color: CgColors.border))),
-        child: NavigationRail(
+        // A phone held sideways is only ~360 px tall: there the rail drops the brand and shows only the selected label,
+        // and it scrolls rather than overflow if it still does not fit.
+        child: LayoutBuilder(builder: (context, c) {
+          final short = c.maxHeight < 520;
+          return SingleChildScrollView(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(minHeight: c.maxHeight),
+              child: IntrinsicHeight(child: _rail(short)),
+            ),
+          );
+        }),
+      );
+
+  Widget _rail(bool short) => NavigationRail(
           selectedIndex: index,
           onDestinationSelected: onSelect,
-          labelType: NavigationRailLabelType.all,
-          minWidth: 84,
+          labelType: short ? NavigationRailLabelType.selected : NavigationRailLabelType.all,
+          minWidth: short ? 72 : 84,
           groupAlignment: -0.85,
-          leading: const Padding(padding: EdgeInsets.only(top: CgSpace.xs, bottom: CgSpace.md), child: CgBrandMark(size: 36)),
+          leading: short ? null : const Padding(padding: EdgeInsets.only(top: CgSpace.xs, bottom: CgSpace.md), child: CgBrandMark(size: 36)),
           trailing: trailing,
           destinations: [
             for (final i in items)
@@ -61,8 +74,7 @@ class CgNavRail extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(vertical: 2),
               ),
           ],
-        ),
-      );
+        );
 }
 
 /// Desktop navigation: a fixed-width sidebar with the brand, the main destinations, shortcuts and the
