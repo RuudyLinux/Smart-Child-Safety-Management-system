@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../core/layout.dart';
 import '../../core/theme.dart';
 import '../../data/models.dart';
 import '../../rfid/mock_rfid_reader.dart';
@@ -94,19 +95,21 @@ class _VerifyScreenState extends State<VerifyScreen> {
     final h = _c.handover;
     return Scaffold(
       appBar: AppBar(title: const Text('Verify student')),
-      body: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 640),
-          child: ListView(padding: const EdgeInsets.all(CgSpace.md), children: [
+      // Computers and phones held sideways: where and who on the left, the card or face step on the right.
+      body: CgPageBody(children: [
+        CgSplit(
+          startFlex: 2,
+          endFlex: 3,
+          start: [
             _Stages(stage: _c.stage, needsFace: h?.requiresGuardianFace ?? (_stop != null && !_stop!.isSchool)),
             const SizedBox(height: CgSpace.sm),
             _stopPicker(),
             const SizedBox(height: CgSpace.sm),
             if (h != null) ...[_StudentCard(h), const SizedBox(height: CgSpace.sm)],
-            ..._stageBody(h),
-          ]),
+          ],
+          end: _stageBody(h),
         ),
-      ),
+      ]),
     );
   }
 
@@ -281,12 +284,16 @@ class _Stages extends StatelessWidget {
               child: Icon(failed && active ? Icons.close : done ? Icons.check : Icons.circle, size: done || (failed && active) ? 18 : 8, color: Colors.white),
             ),
             const SizedBox(height: 4),
-            Text(skipped ? '$label\n(not needed)' : label,
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                    fontSize: 12.5,
-                    fontWeight: active || done ? FontWeight.w600 : FontWeight.w500,
-                    color: active || done ? CgColors.text : CgColors.textMuted)),
+            // Narrow columns (small phones, a phone held sideways) shrink the label instead of breaking a word.
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(skipped ? '$label\n(not needed)' : label,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: active || done ? FontWeight.w600 : FontWeight.w500,
+                      color: active || done ? CgColors.text : CgColors.textMuted)),
+            ),
           ]),
         );
     return CgGlass(

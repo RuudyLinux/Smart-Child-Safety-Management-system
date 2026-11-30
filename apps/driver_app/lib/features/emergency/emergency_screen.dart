@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../core/layout.dart';
 import '../../core/theme.dart';
 import '../../data/emergency.dart';
 import '../../location/location_source.dart';
@@ -73,10 +74,12 @@ class _EmergencyScreenState extends State<EmergencyScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('Emergency')),
-      body: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 640),
-          child: ListView(padding: const EdgeInsets.all(CgSpace.md), children: [
+      // Computers and phones held sideways: call 112 on the left, the report on the right.
+      body: CgPageBody(wideMaxWidth: 1000, children: [
+        CgSplit(
+          startFlex: 2,
+          endFlex: 3,
+          start: [
             Container(
               padding: const EdgeInsets.all(CgSpace.md),
               decoration: BoxDecoration(
@@ -103,11 +106,11 @@ class _EmergencyScreenState extends State<EmergencyScreen> {
                 ),
               ]),
             ),
-            const SizedBox(height: CgSpace.lg),
-            ..._body(),
-          ]),
+            SizedBox(height: CgLayout.gap(context)),
+          ],
+          end: _body(),
         ),
-      ),
+      ]),
     );
   }
 
