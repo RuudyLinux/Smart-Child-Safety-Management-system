@@ -19,8 +19,9 @@ builder.Host.UseSerilog((ctx, cfg) =>
 {
     cfg.ReadFrom.Configuration(ctx.Configuration).WriteTo.Console();
     // Containers have an ephemeral disk, so the rolling file is opt-out: LogToFile=false there.
+    // Daily files are kept for 14 days (Serilog's default is 31); a busy development day can write 300 MB.
     if (ctx.Configuration.GetValue("LogToFile", true))
-        cfg.WriteTo.File("logs/childguard-api-.log", rollingInterval: RollingInterval.Day);
+        cfg.WriteTo.File("logs/childguard-api-.log", rollingInterval: RollingInterval.Day, retainedFileCountLimit: 14);
 });
 
 // ---- Services ----

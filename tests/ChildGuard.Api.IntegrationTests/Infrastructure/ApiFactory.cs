@@ -91,6 +91,8 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         ["SeedAdmin__Password"] = AdminPassword,
         ["SeedAdmin__FullName"] = "Integration Test Admin",
         ["SeedDemoData"] = "false",
+        // No rolling log file in the test output folder (it reached 300 MB per run); console logging is unchanged.
+        ["LogToFile"] = "false",
         // Never send real email or push from tests, whatever the developer's user-secrets hold.
         ["Email__Resend__ApiKey"] = "",
         ["Firebase__CredentialsPath"] = "",
