@@ -17,7 +17,9 @@ import 'verify_controller.dart';
 class VerifyScreen extends StatefulWidget {
   final Trip trip;
   final DriverBus bus;
-  const VerifyScreen({super.key, required this.trip, required this.bus});
+  /// Inside the menu (the Verify section): the menu's top bar replaces this screen's own.
+  final bool embedded;
+  const VerifyScreen({super.key, required this.trip, required this.bus, this.embedded = false});
 
   @override
   State<VerifyScreen> createState() => _VerifyScreenState();
@@ -94,7 +96,7 @@ class _VerifyScreenState extends State<VerifyScreen> {
   Widget build(BuildContext context) {
     final h = _c.handover;
     return Scaffold(
-      appBar: AppBar(title: const Text('Verify student')),
+      appBar: widget.embedded ? null : AppBar(title: const Text('Verify student')),
       // Computers and phones held sideways: where and who on the left, the card or face step on the right.
       body: CgPageBody(children: [
         CgSplit(

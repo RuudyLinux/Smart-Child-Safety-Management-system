@@ -104,15 +104,17 @@ class _Identity extends StatelessWidget {
         child: LayoutBuilder(
           builder: (context, c) {
             final side = math.max(CgBreakpoints.gutter(c.maxWidth), (c.maxWidth - CgWidths.detail) / 2);
+            // A phone held sideways has little height: a smaller header leaves room for the tab content.
+            final short = MediaQuery.sizeOf(context).height < 500;
             return Padding(
-              padding: EdgeInsets.fromLTRB(side, CgSpace.lg, side, CgSpace.md),
+              padding: EdgeInsets.fromLTRB(side, short ? CgSpace.sm : CgSpace.lg, side, short ? CgSpace.sm : CgSpace.md),
               child: Row(
                 children: [
                   CgAvatar(
                     name: student.fullName,
                     photoUrl: photoUrl,
                     headers: headers,
-                    size: 64,
+                    size: short ? 44 : 64,
                     square: true,
                     statusDot: CgSafety.color(student.safetyStatus),
                   ),
@@ -121,8 +123,8 @@ class _Identity extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(student.fullName, maxLines: 2, overflow: TextOverflow.ellipsis, style: CgText.h1),
-                        const SizedBox(height: 6),
+                        Text(student.fullName, maxLines: 2, overflow: TextOverflow.ellipsis, style: short ? CgText.h2 : CgText.h1),
+                        SizedBox(height: short ? 4 : 6),
                         Wrap(spacing: 6, runSpacing: 6, children: [
                           CgBadge.safety(student.safetyStatus),
                           if (student.grade != null) CgBadge.neutral('Grade ${student.grade}'),
