@@ -48,10 +48,17 @@ public class RfidScanTests
         public MutableTimeProvider Time { get; }
         public RfidService Service { get; }
 
-        public Harness(DateTime? utcNow = null)
+        public RecordingAuditTrail Audit { get; } = new();
+
+        /// <param name="requireDriverVerification">
+        /// The production default is true. Most tests here cover the generic scanner pipeline, which still runs for
+        /// bus checkpoints when a school turns the driver workflow off, so they pass false.
+        /// </param>
+        public Harness(DateTime? utcNow = null, bool requireDriverVerification = false)
         {
             (Clock, Time) = TestClock.Create(utcNow);
-            Service = new RfidService(Rfid, Students, Journey, Notifications, Push, new JourneyValidationService(), Clock, new RfidOptions());
+            Service = new RfidService(Rfid, Students, Journey, Notifications, Push, new JourneyValidationService(), Clock, new RfidOptions(),
+                Audit, new TransportOptions { RequireDriverVerification = requireDriverVerification });
             Students.Students.Add(new Student { StudentId = 1, FullName = "Rahul Patel", DateOfBirth = new DateTime(2016, 4, 2), Status = RecordStatus.Active });
             Students.Links.Add(new StudentGuardian { StudentId = 1, GuardianId = 1, IsAuthorizedForPickup = true });
             Rfid.Cards.Add(new RfidCard { RfidCardId = 1, CardUid = "CARD-0001", StudentId = 1, Status = RfidCardStatus.Active });
@@ -203,6 +210,41 @@ public class RfidScanTests
         var note = Assert.Single(h.Notifications.Notifications);
         Assert.Contains(new DateTime(2026, 11, 6, 8, 45, 0).ToString("t"), note.Message);
     }
+
+    // ------------------------------------------------------------------ driver verification guard
+
+    [Theory]
+    [InlineData(JourneyEventType.BusBoarding)]
+    [InlineData(JourneyEventType.BusDropoff)]
+    public async Task Scan_BusCheckpoint_RefusedWhenDriverVerificationRequired_AndAudited(JourneyEventType checkpoint)
+    {
+        var h = new Harness(requireDriverVerification: true);
+        if (checkpoint == JourneyEventType.BusDropoff)
+        {
+            h.Journey.Events.Add(new JourneyEvent { StudentId = 1, EventType = JourneyEventType.SchoolDeparture, Timestamp = h.Time.UtcNow.AddMinutes(-30) });
+        }
+
+        var result = await h.Scan(checkpoint);
+
+        Assert.False(result.EventRecorded);
+        Assert.Contains("driver app", result.Message, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain(h.Journey.Events, e => e.EventType == checkpoint);
+        Assert.Empty(h.Notifications.Notifications);
+        var entry = Assert.Single(h.Audit.Entries);
+        Assert.Equal("RfidBusScanBlocked", entry.Action);
+    }
+
+    [Theory]
+    [InlineData(JourneyEventType.SchoolArrival)]
+    public async Task Scan_SchoolGateCheckpoints_StillWorkWhenDriverVerificationRequired(JourneyEventType checkpoint)
+    {
+        var h = new Harness(requireDriverVerification: true);
+        Assert.True((await h.Scan(checkpoint)).EventRecorded);
+        Assert.True((await h.Scan(JourneyEventType.SchoolDeparture)).EventRecorded);
+    }
+
+    [Fact]
+    public void TransportOptions_DefaultIsFailClosed() => Assert.True(new TransportOptions().RequireDriverVerification);
 
     // Guardians read these on their phone: plain words, never enum identifiers.
     [Theory]

@@ -43,6 +43,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         'Journey' => (Icons.route_rounded, CgColors.infoText, CgColors.infoSoft),
         'Attendance' => (Icons.event_available_rounded, CgColors.successText, CgColors.successSoft),
         'PickupVerification' => (Icons.verified_user_rounded, CgColors.primaryDeep, CgColors.primarySoft),
+        'Transport' => (Icons.directions_bus_rounded, CgColors.infoText, CgColors.infoSoft),
         _ => (Icons.notifications_rounded, CgColors.textMuted, CgColors.surface2),
       };
 

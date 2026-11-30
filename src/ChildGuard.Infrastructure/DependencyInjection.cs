@@ -50,6 +50,24 @@ public static class DependencyInjection
         services.AddScoped<IGuardianRepository, GuardianRepository>();
         services.AddScoped<IPasswordHasherService, PasswordHasherService>();
         services.AddScoped<IJwtTokenGenerator, JwtTokenGenerator>();
+        services.AddScoped<IDriverTokenIssuer, JwtTokenGenerator>();
+        services.AddScoped<IDriverAccessRepository, DriverAccessRepository>();
+        services.AddSingleton(config.GetSection("DriverAuth").Get<DriverAuthOptions>() ?? new DriverAuthOptions());
+        services.AddScoped<IDriverAuthService, DriverAuthService>();
+        services.AddScoped<IDriverProfileService, DriverProfileService>();
+        services.AddScoped<ITripRepository, TripRepository>();
+        services.AddScoped<ITripService, TripService>();
+        services.AddScoped<ITripHandoverService, TripHandoverService>();
+        services.AddScoped<ITripAdminService, TripAdminService>();
+        services.AddScoped<ILocationRepository, LocationRepository>();
+        services.AddSingleton(config.GetSection("Location").Get<LocationOptions>() ?? new LocationOptions());
+        services.AddScoped<ILocationService, LocationService>();
+        services.AddSingleton(config.GetSection("ParentTracking").Get<ParentTrackingOptions>() ?? new ParentTrackingOptions());
+        services.AddScoped<IParentTrackingService, ParentTrackingService>();
+        services.AddHostedService<TripMonitorHostedService>();
+        services.AddScoped<IEmergencyRepository, EmergencyRepository>();
+        services.AddScoped<IEmergencyService, EmergencyService>();
+        services.AddScoped<IFleetDashboardService, FleetDashboardService>();
         services.AddScoped<IPasswordResetNotifier, LoggingPasswordResetNotifier>();
         RegisterEmailSender(services, config, isDevelopment);
         services.AddSingleton(config.GetSection("Otp").Get<OtpOptions>() ?? new OtpOptions());
@@ -132,6 +150,8 @@ public static class DependencyInjection
         services.AddScoped<ChildGuard.Application.Import.ImportHandler, ChildGuard.Application.Import.DriverImportHandler>();
         services.AddScoped<ChildGuard.Application.Import.ImportHandler, ChildGuard.Application.Import.RouteImportHandler>();
         services.AddScoped<ChildGuard.Application.Import.ImportHandler, ChildGuard.Application.Import.BusImportHandler>();
+        services.AddScoped<ChildGuard.Application.Import.ImportHandler, ChildGuard.Application.Import.RouteStopImportHandler>();
+        services.AddScoped<ChildGuard.Application.Import.ImportHandler, ChildGuard.Application.Import.SchoolCalendarDayImportHandler>();
         services.AddScoped<IBulkImportService, BulkImportService>();
 
         var faceServiceBaseUrl = config["FaceService:BaseUrl"] ?? "http://localhost:8001";

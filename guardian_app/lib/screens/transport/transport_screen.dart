@@ -8,6 +8,7 @@ import '../../models/portal_models.dart';
 import '../../providers/auth_provider.dart';
 import '../../widgets/cg_glass.dart';
 import '../../widgets/cg_ui.dart';
+import 'bus_live_screen.dart';
 
 /// Bus and transport for one child: assigned bus, route and driver (as on the Admin Web
 /// Transportation page) and the bus checkpoints of the last 7 days.
@@ -42,6 +43,16 @@ class TransportScreen extends StatelessWidget {
                     ? '${student.fullName} has no active bus assignment.'
                     : '${student.fullName}${t.routeName == null ? '' : ' · ${t.routeName}'}',
                 leading: const CgIconTile(icon: Icons.directions_bus_rounded, color: CgColors.infoText, background: CgColors.infoSoft, size: 44),
+                actions: [
+                  if (t != null)
+                    FilledButton.icon(
+                      key: const Key('open-live-bus'),
+                      onPressed: () => Navigator.of(context).push(MaterialPageRoute(
+                          builder: (_) => BusLiveScreen(studentId: student.studentId, studentName: student.fullName))),
+                      icon: const Icon(Icons.map_outlined),
+                      label: const Text('Live bus'),
+                    ),
+                ],
               ),
               if (t == null)
                 const CgAlert(

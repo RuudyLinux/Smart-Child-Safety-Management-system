@@ -128,6 +128,12 @@
                         <span class="cg-nav__tip">Transportation</span>
                     </li>
                     <li class="cg-nav__item">
+                        <a class="@NavClass("BusTrips")" href="/BusTrips">
+                            @await Html.PartialAsync("_Icon", "route")<span class="cg-nav__label">Bus Trips</span>
+                        </a>
+                        <span class="cg-nav__tip">Bus Trips</span>
+                    </li>
+                    <li class="cg-nav__item">
                         <a class="@NavClass("Rfid")" href="/Rfid">
                             @await Html.PartialAsync("_Icon", "rfid")<span class="cg-nav__label">RFID</span>
                         </a>
@@ -279,6 +285,8 @@
                 </div>
             </header>
 
+            @* Outside <main>: page content always starts with the page's own first element. *@
+            <div class="cg-emergency-slot" data-cg-emergency-banner hidden></div>
             <main class="cg-content">
                 @RenderBody()
             </main>
@@ -297,6 +305,10 @@
           {"title":"Verification Log","url":"/Verification/History","section":"Safety Operations","keywords":"history audit match"},
           {"title":"Transportation","url":"/Transportation","section":"Transport","keywords":"bus driver route assignment"},
           {"title":"RFID","url":"/Rfid","section":"Transport","keywords":"cards scanner uid"},
+          {"title":"Bus Trips","url":"/BusTrips","section":"Transport","keywords":"trip driver handover boarding dropoff discrepancy"},
+          {"title":"Live fleet","url":"/BusTrips/Fleet","section":"Transport","keywords":"fleet map gps bus location live tracking"},
+          {"title":"Bus emergencies","url":"/BusTrips/Emergencies","section":"Transport","keywords":"emergency sos accident medical breakdown driver"},
+          {"title":"Stop assignment issues","url":"/BusTrips/StopIssues","section":"Transport","keywords":"pickup drop stop missing assignment"},
           {"title":"Reports","url":"/Reports","section":"Insights","keywords":"export analytics summary"},
           {"title":"Bulk Import","url":"/BulkImport","section":"Data","keywords":"import upload excel csv xlsx bulk spreadsheet template"},
           {"title":"Import History","url":"/BulkImport/History","section":"Data","keywords":"import history audit error report"},
@@ -306,6 +318,7 @@
     </script>
     <script src="~/js/app.js" asp-append-version="true"></script>
     <script src="~/js/alerts-badge.js" asp-append-version="true"></script>
+    <script src="~/js/emergency-banner.js" asp-append-version="true"></script>
 }
 else
 {

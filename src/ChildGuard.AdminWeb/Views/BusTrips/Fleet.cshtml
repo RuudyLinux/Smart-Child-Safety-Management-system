@@ -1,0 +1,91 @@
+@model FleetDashboardDto?
+@{
+    var json = Model is null ? "null" : System.Text.Json.JsonSerializer.Serialize(Model, new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web)
+    {
+        Converters = { new System.Text.Json.Serialization.JsonStringEnumConverter() }
+    });
+}
+<link rel="stylesheet" href="~/lib/leaflet/leaflet.css" asp-append-version="true" />
+
+<div class="cg-page-head">
+    <div class="cg-page-head__text">
+        <nav class="cg-breadcrumb" style="margin-bottom:6px">
+            <a href="/BusTrips">@await Html.PartialAsync("_Icon", "arrow-left") Back to bus trips</a>
+        </nav>
+        <h1 class="cg-page-head__title">Live fleet</h1>
+        <p class="cg-page-head__sub">Buses in service, their open trips, students on board and the last trusted GPS position. Updates every 15 seconds. Only good GPS fixes are shown on the map.</p>
+    </div>
+    <div class="cg-page-head__actions">
+        <span class="cg-text-sm" data-fleet-updated aria-live="polite"></span>
+    </div>
+</div>
+
+@if (ViewBag.LoadError is string loadError)
+{
+    <div class="cg-alert cg-alert--danger" role="alert">
+        <span class="cg-alert__icon">@await Html.PartialAsync("_Icon", "alert-circle")</span>
+        <div class="cg-alert__body">@loadError</div>
+    </div>
+}
+
+<div data-fleet-error class="cg-alert cg-alert--warning" role="status" hidden>
+    <div class="cg-alert__body">Could not refresh the fleet. Showing the last data received.</div>
+</div>
+
+<div data-fleet-emergencies></div>
+
+<div class="cg-grid cg-grid--kpi" data-fleet-kpis style="margin-bottom:16px">
+    @foreach (var (key, label, icon) in new[] { ("trips", "Trips running", "route"), ("onboard", "Students on board", "students"), ("gpsLive", "GPS live", "map-pin"), ("gpsProblem", "GPS stale or missing", "alert-triangle"), ("emergencies", "Open emergencies", "alert-octagon"), ("discrepancies", "Unresolved discrepancies", "shield") })
+    {
+        <article class="cg-kpi">
+            <div class="cg-kpi__top">
+                <div>
+                    <div class="cg-kpi__label">@label</div>
+                    <div class="cg-kpi__value" data-kpi="@key">—</div>
+                </div>
+                <span class="cg-kpi__icon">@await Html.PartialAsync("_Icon", icon)</span>
+            </div>
+        </article>
+    }
+</div>
+
+<section class="cg-card">
+    <div class="cg-card__head">
+        <h2 class="cg-card__title">Map</h2>
+        <span class="cg-text-sm">
+            <span class="cg-badge cg-badge--success"><span class="cg-badge__dot"></span>GPS live</span>
+            <span class="cg-badge cg-badge--warning"><span class="cg-badge__dot"></span>Stale</span>
+            <span class="cg-badge cg-badge--danger"><span class="cg-badge__dot"></span>Emergency</span>
+        </span>
+    </div>
+    <div class="cg-card__body">
+        <div id="fleetMap" data-tile-url="@ViewBag.TileUrl" style="height:440px;border-radius:12px;border:1px solid var(--cg-border)" role="region" aria-label="Map of buses with a live position"></div>
+        <p class="cg-text-sm" data-fleet-nomap hidden style="margin-top:8px">No bus has a trusted GPS position right now.</p>
+        <noscript><p>The map needs JavaScript. The table below lists every bus.</p></noscript>
+    </div>
+</section>
+
+<section class="cg-card">
+    <div class="cg-card__head"><h2 class="cg-card__title">Buses</h2></div>
+    <div class="cg-table-wrap">
+        <table class="cg-table" data-fleet-table>
+            <thead><tr><th>Bus</th><th>Driver</th><th>Route</th><th>Trip</th><th>On board</th><th>GPS</th><th>Last position</th></tr></thead>
+            <tbody data-fleet-rows>
+                @if (Model is not null)
+                {
+                    @foreach (var b in Model.Buses)
+                    {
+                        <tr data-fleet-bus="@b.BusId"><td>Bus @b.BusNumber</td><td>@(b.DriverName ?? "—")</td><td>@(b.RouteName ?? "—")</td><td>@(b.Trip is null ? "No trip" : b.Trip.State.ToString())</td><td>@(b.Trip?.OnBoard.ToString() ?? "—")</td><td>@(b.Gps?.Status.ToString() ?? "—")</td><td>—</td></tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<script type="application/json" id="fleetData">@Html.Raw(json.Replace("</", "<\\/"))</script>
+
+@section Scripts {
+    <script src="~/lib/leaflet/leaflet.js" asp-append-version="true"></script>
+    <script src="~/js/fleet.js" asp-append-version="true"></script>
+}

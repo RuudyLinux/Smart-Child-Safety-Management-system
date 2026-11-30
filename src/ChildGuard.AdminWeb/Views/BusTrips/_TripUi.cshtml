@@ -1,0 +1,32 @@
+@model (string Kind, object Value)
+@{
+    // Shared status chips for bus trips and handovers. Colour is always paired with a word.
+    switch (Model.Kind)
+    {
+        case "trip":
+            var t = (TripState)Model.Value;
+            var (tc, tl) = t switch
+            {
+                TripState.Active => ("success", "Active"),
+                TripState.Paused => ("warning", "Paused"),
+                _ => ("neutral", "Completed")
+            };
+            <span class="cg-badge cg-badge--@tc" data-trip-state="@t"><span class="cg-badge__dot"></span>@tl</span>
+            break;
+        case "handover":
+            var h = (HandoverState)Model.Value;
+            var (hc, hl) = h switch
+            {
+                HandoverState.Authorized => ("success", "Authorised"),
+                HandoverState.AwaitingFace => ("info", "Awaiting guardian face"),
+                HandoverState.Expired => ("neutral", "Expired"),
+                _ => ("danger", "Refused")
+            };
+            <span class="cg-badge cg-badge--@hc" data-handover-state="@h"><span class="cg-badge__dot"></span>@hl</span>
+            break;
+        case "direction":
+            var d = (TripDirection)Model.Value;
+            <span>@(d == TripDirection.ToSchool ? "Morning · home to school" : "Afternoon · school to home")</span>
+            break;
+    }
+}

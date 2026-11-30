@@ -1,0 +1,233 @@
+
+Running 229 tests using 3 workers
+
+[1/229] [setup] › specs\auth.setup.ts:4:1 › admin signs in through the login page
+[2/229] [chromium] › specs\ajax-core.spec.ts:8:3 › AJAX layer › linking a guardian refreshes the guardians region without a page load @smoke
+[3/229] [chromium] › specs\audit.spec.ts:22:3 › Addresses and audit log › edit a student address from the profile, then see it in the audit log @smoke
+[4/229] [chromium] › specs\auth.spec.ts:6:3 › Authentication › protected pages redirect to sign-in @smoke
+[5/229] [chromium] › specs\auth.spec.ts:17:5 › Authentication › sign-in form › empty fields are rejected without a round trip
+[6/229] [chromium] › specs\auth.spec.ts:24:5 › Authentication › sign-in form › wrong password shows an error and keeps the email @smoke
+[7/229] [chromium] › specs\ajax-core.spec.ts:26:3 › AJAX layer › widgets work after region refresh
+[8/229] [chromium] › specs\auth.spec.ts:33:5 › Authentication › sign-in form › show/hide password toggle reveals the value
+[9/229] [chromium] › specs\audit.spec.ts:53:5 › Addresses and audit log › refused input › an invalid postal code is refused and nothing changes
+[10/229] [chromium] › specs\ajax-core.spec.ts:58:3 › AJAX layer › two quick saves both show their result (a refresh never cancels another)
+[11/229] [chromium] › specs\auth.spec.ts:43:5 › Authentication › sign-in form › valid sign-in reaches the dashboard and sign-out ends the session @smoke
+[12/229] [chromium] › specs\audit.spec.ts:69:3 › Addresses and audit log › edit a guardian address
+[13/229] [chromium] › specs\audit.spec.ts:81:3 › Addresses and audit log › the audit log filters by record type and shows redacted details
+[14/229] [chromium] › specs\ajax-core.spec.ts:88:3 › AJAX layer › refreshing the photo section again and again adds no listeners
+[15/229] [chromium] › specs\auth.spec.ts:59:3 › Authentication › forgot-password page accepts an email without revealing whether it exists
+[16/229] [chromium] › specs\audit.spec.ts:97:3 › Addresses and audit log › the audit log is only for signed-in admins
+[17/229] [chromium] › specs\ajax-core.spec.ts:115:3 › AJAX layer › double submit sends one request
+[18/229] [chromium] › specs\bulk-import.spec.ts:4:3 › Bulk import › template, CSV upload, fix a row inline, confirm, summary and history @smoke
+[19/229] [chromium] › specs\dashboard-live.spec.ts:13:3 › Dashboard live refresh › refreshes every 60 seconds while visible, without navigating
+[20/229] [chromium] › specs\ajax-core.spec.ts:136:5 › AJAX layer › offline › offline save shows offline toast and re-enables the form
+[21/229] [chromium] › specs\dashboard-live.spec.ts:26:3 › Dashboard live refresh › a new student appears on the next refresh
+[22/229] [chromium] › specs\dashboard-live.spec.ts:35:3 › Dashboard live refresh › does not refresh while the tab is hidden, and catches up when it returns
+[23/229] [chromium] › specs\dashboard-overview.spec.ts:11:3 › Dashboard overview › people, RFID and fleet KPIs, bus loads and admin alerts @smoke
+[24/229] [chromium] › specs\bulk-import.spec.ts:62:3 › Bulk import › manual entry with skipped invalid rows and a downloadable error report
+[25/229] [chromium] › specs\dashboard-live.spec.ts:52:3 › Dashboard live refresh › stops after 30 idle minutes; the button refreshes and resumes
+[26/229] [chromium] › specs\dashboard-live.spec.ts:68:3 › Dashboard live refresh › the manual Refresh button updates the time
+[27/229] [chromium] › specs\dashboard.spec.ts:4:3 › Dashboard › KPIs reflect the data in the system @smoke
+[28/229] [chromium] › specs\database.spec.ts:7:3 › Settings > Database › shows the counts, exports a backup, and only enables reset once RESET is typed
+[29/229] [chromium] › specs\enrollment.spec.ts:57:3 › Enrollment wizard › enrolls a student with a new and an existing guardian, a scanned card and a bus @smoke
+[30/229] [chromium] › specs\dashboard.spec.ts:24:3 › Dashboard › a student without a card and without check-in raises alerts with working actions
+[31/229] [chromium] › specs\dashboard.spec.ts:44:3 › Dashboard › dashboard links open their pages
+[32/229] [chromium] › specs\database.spec.ts:32:3 › Settings > Database › a file that is not a backup is refused and nothing changes
+[33/229] [chromium] › specs\database.spec.ts:48:3 › Driver photo › upload a photo on the driver profile
+[34/229] [chromium] › specs\fleet.spec.ts:14:3 › Drivers and buses › driver profile, licence warning and live roster @smoke
+[35/229] [chromium] › specs\guardians-ajax.spec.ts:12:3 › Guardians without page reloads › create goes to the new profile with its toast
+[36/229] [chromium] › specs\guardians-ajax.spec.ts:25:3 › Guardians without page reloads › a duplicate contact number is explained in the form, without leaving it
+[37/229] [chromium] › specs\guardians-ajax.spec.ts:39:3 › Guardians without page reloads › a bad email shows beside the email field
+[38/229] [chromium] › specs\fleet.spec.ts:40:3 › Drivers and buses › bus details page: vehicle details, maintenance status and roster count
+[39/229] [chromium] › specs\guardians-ajax.spec.ts:51:3 › Guardians without page reloads › deactivate and activate update the header in place
+[40/229] [chromium] › specs\fleet.spec.ts:66:3 › Drivers and buses › a bus with history cannot be deleted; an unused one can
+[41/229] [chromium] › specs\guardians-ajax.spec.ts:65:3 › Guardians without page reloads › archive and restore update header, banner and lifecycle in place
+[42/229] [chromium] › specs\enrollment.spec.ts:138:3 › Enrollment wizard › a card already assigned is refused at the scan step, and RFID can be left pending
+[43/229] [chromium] › specs\guardians.spec.ts:4:3 › Guardians › create a guardian, see it listed, open details @smoke
+[44/229] [chromium] › specs\guardians-ajax.spec.ts:81:3 › Guardians without page reloads › issuing a password stays on the tab, clears the field and updates the account card
+[45/229] [chromium] › specs\guardians.spec.ts:23:5 › Guardians › validation › rejects a bad email, a bad phone and a duplicate contact number
+[46/229] [chromium] › specs\guardians-ajax.spec.ts:96:3 › Guardians without page reloads › a password that is too weak is refused beside the field and stays typed
+[47/229] [chromium] › specs\enrollment.spec.ts:165:3 › Enrollment wizard › a new guardian whose email is registered is offered the existing account
+[48/229] [chromium] › specs\guardians-ajax.spec.ts:108:3 › Guardians without page reloads › photo upload refreshes the photo card and the avatar
+[49/229] [chromium] › specs\guardians.spec.ts:44:3 › Guardians › edit details and status from the edit form
+[50/229] [chromium] › specs\guardians.spec.ts:57:3 › Guardians › deactivate and reactivate from the details page
+[51/229] [chromium] › specs\guardians-ajax.spec.ts:122:3 › Guardians without page reloads › a saved guardian edit returns to the profile
+[52/229] [chromium] › specs\enrollment.spec.ts:186:3 › Enrollment wizard › same name and date of birth warns and needs a recorded reason (twins)
+[53/229] [chromium] › specs\guardians-ajax.spec.ts:133:3 › Guardians without page reloads › editing to an email another guardian has is refused in the form
+[54/229] [chromium] › specs\guardians.spec.ts:70:3 › Guardians › search, filters, sorting and clear on the list
+[55/229] [chromium] › specs\guardians-ajax.spec.ts:143:3 › Guardians without page reloads › permanent delete goes to the list
+[56/229] [chromium] › specs\guardians.spec.ts:93:3 › Guardians › detail tabs, linked child link, and issuing a password
+[57/229] [chromium] › specs\enrollment.spec.ts:211:3 › Enrollment wizard › a deactivated guardian is flagged and needs explicit confirmation to link
+[58/229] [chromium] › specs\guardians-ajax.spec.ts:157:3 › Guardians list (server paging) › search by name, email or number runs on the server and keeps the URL
+[59/229] [chromium] › specs\enrollment.spec.ts:238:3 › Enrollment wizard › fits a phone screen without horizontal scrolling
+[60/229] [chromium] › specs\guardians.spec.ts:126:3 › Guardians › take a guardian photo with the camera and save it
+[61/229] [chromium] › specs\guardians-ajax.spec.ts:173:3 › Guardians list (server paging) › filters, sort and Back work together
+[62/229] [chromium] › specs\guardians-ajax.spec.ts:198:3 › Guardians list (server paging) › header figures come from the server summary
+[63/229] [chromium] › specs\guardians.spec.ts:141:3 › Guardians › upload and remove a guardian photo
+[64/229] [chromium] › specs\guardians-ajax.spec.ts:204:3 › Guardians list (server paging) › the list works without JavaScript
+[65/229] [chromium] › specs\enrollment.spec.ts:253:3 › Enrollment wizard › required details are checked before moving on
+[66/229] [chromium] › specs\inventory.spec.ts:9:1 › inventory of interactive elements on every page
+[67/229] [chromium] › specs\lifecycle.spec.ts:14:3 › Student and guardian management › edit section and gender; the admission number is assigned automatically and read-only
+[68/229] [chromium] › specs\lifecycle.spec.ts:29:3 › Student and guardian management › archive a student with a reason, see the banner, then restore @smoke
+[69/229] [chromium] › specs\motion.spec.ts:16:1 › every page renders with animations on and settles without errors @smoke
+[70/229] [chromium] › specs\navigation.spec.ts:19:3 › Navigation › every sidebar item opens its page and becomes the only active item @smoke
+[71/229] [chromium] › specs\lifecycle.spec.ts:55:3 › Student and guardian management › a student with history shows why it cannot be deleted
+[72/229] [chromium] › specs\lifecycle.spec.ts:68:3 › Student and guardian management › a student created by mistake is deleted after confirmation
+[73/229] [chromium] › specs\navigation.spec.ts:32:3 › Navigation › page titles and breadcrumbs match the page
+[74/229] [chromium] › specs\lifecycle.spec.ts:85:3 › Student and guardian management › archive and restore a guardian
+[75/229] [chromium] › specs\pickup.spec.ts:69:3 › Pickup & Drop-off desk › no camera on the desk computer: the desk says so, capture stays off
+[76/229] [chromium] › specs\navigation.spec.ts:44:3 › Navigation › sidebar collapses to an icon rail, remembers it, and expands again
+[77/229] [chromium] › specs\navigation.spec.ts:61:3 › Navigation › global search finds pages and falls back to a student search
+[78/229] [chromium] › specs\pickup.spec.ts:86:3 › Pickup & Drop-off desk › arrival scan records the checkpoint and attendance @smoke
+[79/229] [chromium] › specs\motion.spec.ts:29:1 › dashboard counters count up to exactly the server value
+[80/229] [chromium] › specs\navigation.spec.ts:82:3 › Navigation › quick action menu items go where they say
+[81/229] [chromium] › specs\pickup.spec.ts:99:3 › Pickup & Drop-off desk › an unknown card and an empty field are explained, not recorded
+[82/229] [chromium] › specs\motion.spec.ts:37:1 › sidebar navigation works with page transitions on @smoke
+[83/229] [chromium] › specs\pickup.spec.ts:109:3 › Pickup & Drop-off desk › scanning the same checkpoint twice is not recorded twice
+[84/229] [chromium] › specs\navigation.spec.ts:92:3 › Navigation › account menu shows the signed-in admin and links work
+[85/229] [chromium] › specs\quality.spec.ts:10:5 › Accessibility › no serious or critical axe violations on /Dashboard
+[86/229] [chromium] › specs\pickup.spec.ts:123:3 › Pickup & Drop-off desk › a student with a photo shows it at the desk; one without makes no photo request
+[87/229] [chromium] › specs\pickup.spec.ts:134:3 › Pickup & Drop-off desk › pickup: face match, approve handover, student leaves with the guardian
+[88/229] [chromium] › specs\navigation.spec.ts:103:3 › Navigation › alerts bell opens the alert list and links to the alert centre
+[89/229] [chromium] › specs\quality.spec.ts:10:5 › Accessibility › no serious or critical axe violations on /Students
+[90/229] [chromium] › specs\navigation.spec.ts:124:3 › Navigation › a hidden alert badge is really hidden
+[91/229] [chromium] › specs\navigation.spec.ts:137:5 › Navigation › expired session › a 401 from a background request lands on sign-in with an explanation
+[92/229] [chromium] › specs\quality.spec.ts:10:5 › Accessibility › no serious or critical axe violations on /Students/Create
+[93/229] [chromium] › specs\navigation.spec.ts:154:5 › Navigation › missing records › unknown pages and records answer with a not-found response, not a crash
+[94/229] [chromium] › specs\records.spec.ts:5:3 › Attendance › arrivals appear, filters narrow them, export downloads a CSV @smoke
+[95/229] [chromium] › specs\quality.spec.ts:10:5 › Accessibility › no serious or critical axe violations on /Guardians
+[96/229] [chromium] › specs\records.spec.ts:35:3 › Attendance › a date range in the future shows the empty state
+[97/229] [chromium] › specs\records.spec.ts:42:5 › Attendance › bad input › a reversed date range is handled without a crash
+[98/229] [chromium] › specs\records.spec.ts:51:3 › Journey Tracking › board shows live status, filters by state, opens a timeline
+[99/229] [chromium] › specs\quality.spec.ts:10:5 › Accessibility › no serious or critical axe violations on /Guardians/Create
+[100/229] [chromium] › specs\pickup.spec.ts:178:3 › Pickup & Drop-off desk › pickup: face does not match, nothing can be approved and the student is not released
+[101/229] [chromium] › specs\records.spec.ts:78:3 › Reports › run a report, switch tabs, export CSV, print
+[102/229] [chromium] › specs\quality.spec.ts:10:5 › Accessibility › no serious or critical axe violations on /Attendance
+[103/229] [chromium] › specs\rfid-ajax.spec.ts:11:3 › RFID without page reloads › assigning a card refreshes the console in place
+[104/229] [chromium] › specs\quality.spec.ts:10:5 › Accessibility › no serious or critical axe violations on /Journey
+[105/229] [chromium] › specs\rfid-ajax.spec.ts:27:3 › RFID without page reloads › a card status change updates its row in place
+[106/229] [chromium] › specs\rfid-ajax.spec.ts:41:3 › RFID without page reloads › registering a spare card opens its page
+[107/229] [chromium] › specs\pickup.spec.ts:200:3 › Pickup & Drop-off desk › a guardian with no registered face is not reported as a mismatch
+[108/229] [chromium] › specs\quality.spec.ts:10:5 › Accessibility › no serious or critical axe violations on /Verification
+[109/229] [chromium] › specs\rfid-ajax.spec.ts:50:3 › RFID without page reloads › card page: unassign updates the page in place
+[110/229] [chromium] › specs\pickup.spec.ts:219:3 › Pickup & Drop-off desk › admin registers a guardian face in person, then the desk verifies them
+[111/229] [chromium] › specs\quality.spec.ts:10:5 › Accessibility › no serious or critical axe violations on /Verification/History
+[112/229] [chromium] › specs\rfid-ajax.spec.ts:76:3 › RFID card list (server paging) › search by card, status filter and pages run on the server and keep the URL
+[113/229] [chromium] › specs\quality.spec.ts:10:5 › Accessibility › no serious or critical axe violations on /Transportation
+[114/229] [chromium] › specs\rfid-ajax.spec.ts:102:3 › RFID card list (server paging) › header figures come from the server summary
+[115/229] [chromium] › specs\rfid-ajax.spec.ts:108:3 › RFID card list (server paging) › a page past the end offers the last page
+[116/229] [chromium] › specs\rfid-ajax.spec.ts:113:3 › RFID card list (server paging) › the list works without JavaScript
+[117/229] [chromium] › specs\quality.spec.ts:10:5 › Accessibility › no serious or critical axe violations on /Rfid
+[118/229] [chromium] › specs\pickup.spec.ts:251:5 › Pickup & Drop-off desk › face registration refused › the reason is shown and the guardian stays unregistered
+[119/229] [chromium] › specs\rfid-inventory.spec.ts:15:3 › RFID inventory › register a spare with the reader, assign it, replace it, and read the history @smoke
+[120/229] [chromium] › specs\quality.spec.ts:10:5 › Accessibility › no serious or critical axe violations on /Reports
+[121/229] [chromium] › specs\pickup.spec.ts:270:5 › Pickup & Drop-off desk › face service failure › a face service error is reported and nothing is approved
+[122/229] [chromium] › specs\quality.spec.ts:10:5 › Accessibility › no serious or critical axe violations on /Profile
+[123/229] [chromium] › specs\quality.spec.ts:10:5 › Accessibility › no serious or critical axe violations on /Settings
+[124/229] [chromium] › specs\rfid-inventory.spec.ts:56:3 › RFID inventory › unassign a card as lost and see it in the history
+[125/229] [chromium] › specs\quality.spec.ts:10:5 › Accessibility › no serious or critical axe violations on /Audit
+[126/229] [chromium] › specs\pickup.spec.ts:288:3 › Pickup & Drop-off desk › a student with no authorised guardian cannot be released
+[127/229] [chromium] › specs\pickup.spec.ts:301:3 › Pickup & Drop-off desk › New scan resets the desk
+[128/229] [chromium] › specs\rfid-inventory.spec.ts:71:3 › RFID inventory › a never-used spare can be deleted permanently
+[129/229] [chromium] › specs\pickup.spec.ts:321:5 › Pickup & Drop-off desk › automatic checkpoint › first scan of a student without a bus records school arrival @smoke
+[130/229] [chromium] › specs\quality.spec.ts:10:5 › Accessibility › no serious or critical axe violations on /Enrollment
+[131/229] [chromium] › specs\pickup.spec.ts:334:5 › Pickup & Drop-off desk › automatic checkpoint › a student already at school is routed to the guardian pickup
+[132/229] [chromium] › specs\quality.spec.ts:21:3 › Accessibility › every sideways-scrolling table is reachable by keyboard
+[133/229] [chromium] › specs\pickup.spec.ts:347:5 › Pickup & Drop-off desk › automatic checkpoint › an unknown card is reported and nothing is recorded
+[134/229] [chromium] › specs\rfid-settings.spec.ts:4:3 › RFID cards › assign a card to a student through the modal and see it masked in the list @smoke
+[135/229] [chromium] › specs\route-stops.spec.ts:25:3 › Routes and stops › stops are added, reordered and assigned to a student @smoke
+[136/229] [chromium] › specs\rfid-settings.spec.ts:21:5 › RFID cards › duplicates › the same card UID cannot be assigned twice
+[137/229] [chromium] › specs\rfid-settings.spec.ts:36:3 › RFID cards › mark a card lost, filter by status, open details
+[138/229] [chromium] › specs\quality.spec.ts:34:3 › Accessibility › sign-in page is accessible
+[139/229] [chromium] › specs\rfid-settings.spec.ts:59:3 › Settings (scanner keys) › issue a scanner key: shown once, then usable by the scanner, then revoked
+[140/229] [chromium] › specs\quality.spec.ts:43:3 › Accessibility › keyboard: skip through the shell and reach the main content
+[141/229] [chromium] › specs\rfid-settings.spec.ts:89:3 › Settings (scanner keys) › diagnostics › Run diagnostics checks the API from the browser
+[142/229] [chromium] › specs\route-stops.spec.ts:74:3 › Routes and stops › an unused stop is removed; a route with a bus cannot be deleted; a free one can
+[143/229] [chromium] › specs\quality.spec.ts:58:5 › Performance › /Dashboard loads within budget
+[144/229] [chromium] › specs\rfid-settings.spec.ts:106:3 › Settings (scanner keys) › add a scanner, rename it, and use it at the desk
+[145/229] [chromium] › specs\quality.spec.ts:58:5 › Performance › /Students loads within budget
+[146/229] [chromium] › specs\quality.spec.ts:58:5 › Performance › /Journey loads within budget
+[147/229] [chromium] › specs\quality.spec.ts:58:5 › Performance › /Reports loads within budget
+[148/229] [chromium] › specs\quality.spec.ts:58:5 › Performance › /Verification loads within budget
+[149/229] [chromium] › specs\settings-ajax.spec.ts:7:3 › Settings scanners without page reloads › renaming a scanner updates the table in place
+[150/229] [chromium] › specs\quality.spec.ts:70:3 › Performance › no layout shift after load on the dashboard
+[151/229] [chromium] › specs\route-stops.spec.ts:99:3 › Routes and stops › enrollment offers the stops of the chosen bus route
+[152/229] [chromium] › specs\settings-ajax.spec.ts:43:3 › School Time without page reloads › an entry in the month on screen is saved in place; the day modal still works afterwards
+[153/229] [chromium] › specs\students-ajax.spec.ts:10:3 › Students without page reloads › create goes to the new profile with its toast
+[154/229] [chromium] › specs\students-ajax.spec.ts:20:3 › Students without page reloads › edit validation error shows inline without leaving the page
+[155/229] [chromium] › specs\quality.spec.ts:82:3 › Performance › heap stays stable across repeated navigation
+[156/229] [chromium] › specs\settings-ajax.spec.ts:64:3 › School Time without page reloads › an entry in another month opens that month
+[157/229] [chromium] › specs\students-ajax.spec.ts:42:3 › Students without page reloads › deactivate updates the header in place
+[158/229] [chromium] › specs\settings-ajax.spec.ts:74:3 › School Time without page reloads › a refused entry is explained and the modal stays open
+[159/229] [chromium] › specs\students-ajax.spec.ts:56:3 › Students without page reloads › archive updates header, banner and lifecycle in place
+[160/229] [chromium] › specs\students-list.spec.ts:10:3 › Students list (server paging) › search filters on the server without a page load @smoke
+[161/229] [chromium] › specs\settings-ajax.spec.ts:86:3 › School Time without page reloads › removing a coming-up entry updates the list in place
+[162/229] [chromium] › specs\students-ajax.spec.ts:75:3 › Students without page reloads › archiving takes the ended bus assignment off the page at once
+[163/229] [chromium] › specs\students-list.spec.ts:25:3 › Students list (server paging) › list state survives reload and back
+[164/229] [chromium] › specs\settings-ajax.spec.ts:103:3 › School Time without page reloads › saving the school timings stays on the page
+[165/229] [chromium] › specs\students-ajax.spec.ts:97:3 › Students without page reloads › replacing the photo on the edit page shows the new photo, not a cached one
+[166/229] [chromium] › specs\students.spec.ts:4:3 › Students › create a student, see it listed, open details @smoke
+[167/229] [chromium] › specs\students-ajax.spec.ts:108:3 › Students without page reloads › photo upload refreshes the photo card and the avatar
+[168/229] [chromium] › specs\students-list.spec.ts:52:3 › Students list (server paging) › going to another page brings the start of the table into view
+[169/229] [chromium] › specs\students.spec.ts:27:3 › Students › create form validation: required name, sane date of birth
+[170/229] [chromium] › specs\students-ajax.spec.ts:123:3 › Students without page reloads › a saved address returns to the profile, a refused one stays put
+[171/229] [chromium] › specs\students.spec.ts:41:3 › Students › cancel leaves the form without creating anything
+[172/229] [chromium] › specs\students-ajax.spec.ts:143:3 › Students without page reloads › permanent delete goes to the list
+[173/229] [chromium] › specs\students-list.spec.ts:74:3 › Students list (server paging) › a list change announces the new count to screen readers
+[174/229] [chromium] › specs\students.spec.ts:50:3 › Students › edit details and see them updated
+[175/229] [chromium] › specs\students-ajax.spec.ts:155:3 › Students without page reloads › session expiry during ajax save redirects to sign-in
+[176/229] [chromium] › specs\students.spec.ts:64:3 › Students › deactivate and reactivate a student (records are never hard-deleted)
+[177/229] [chromium] › specs\students-list.spec.ts:83:3 › Students list (server paging) › filters keep each other and the search; changing a filter starts at page 1
+[178/229] [chromium] › specs\students-list.spec.ts:101:3 › Students list (server paging) › the grade filter offers grades from the whole school, not just this page
+[179/229] [chromium] › specs\students-ajax.spec.ts:167:3 › without JavaScript › editing still saves through a normal post
+[180/229] [chromium] › specs\students-list.spec.ts:108:3 › Students list (server paging) › no match shows the filtered empty state, Clear keeps the search
+[181/229] [chromium] › specs\students.spec.ts:85:3 › Students › server-side search, client filters, clear, and empty state
+[182/229] [chromium] › specs\transportation-ajax.spec.ts:10:3 › Transportation without page reloads › adding a driver, a route and a bus refreshes the console in place @smoke
+[183/229] [chromium] › specs\students-list.spec.ts:126:5 › Students list (server paging) › server failure › a failed list load keeps the rows and says so
+[184/229] [chromium] › specs\students.spec.ts:116:3 › Students › sorting by name toggles ascending and descending
+[185/229] [chromium] › specs\students-list.spec.ts:141:5 › Students list (server paging) › without JavaScript › search, filter and paging still work as plain links and forms
+[186/229] [chromium] › specs\students.spec.ts:131:3 › Students › pagination shows 25 rows per page and moves between pages
+[187/229] [chromium] › specs\students.spec.ts:144:3 › Students › row actions: view, edit and journey links
+[188/229] [chromium] › specs\transportation.spec.ts:4:3 › Transportation › add a driver, a route and a bus through the modals @smoke
+[189/229] [chromium] › specs\transportation-ajax.spec.ts:44:3 › Transportation without page reloads › a refused add explains why and leaves the form open
+[190/229] [chromium] › specs\students.spec.ts:158:3 › Students › detail tabs switch panels and deep-link through the URL hash
+[191/229] [chromium] › specs\transportation-ajax.spec.ts:57:3 › Transportation without page reloads › editing a driver in its modal updates the table in place
+[192/229] [chromium] › specs\students.spec.ts:172:3 › Students › link, update and unlink a guardian
+[193/229] [chromium] › specs\transportation.spec.ts:41:3 › Transportation › modals close with Cancel, the close icon, Escape and the backdrop without saving
+[194/229] [chromium] › specs\transportation-ajax.spec.ts:74:3 › Transportation without page reloads › deactivate and reactivate a driver in place
+[195/229] [chromium] › specs\transportation-ajax.spec.ts:88:3 › Transportation without page reloads › bus page: changing the status updates the page in place
+[196/229] [chromium] › specs\students.spec.ts:207:3 › Students › a large phone photo is resized, saved and shown
+[197/229] [chromium] › specs\transportation.spec.ts:54:5 › Transportation › validation › bus capacity and required fields are enforced
+[198/229] [chromium] › specs\transportation-ajax.spec.ts:101:3 › Transportation without page reloads › driver page: the profile and the photo save in place
+[199/229] [chromium] › specs\transportation-ajax.spec.ts:119:3 › Transportation without page reloads › route page: adding and moving stops need no page load
+[200/229] [chromium] › specs\transportation.spec.ts:69:3 › Transportation › assign a student to a bus
+[201/229] [chromium] › specs\students.spec.ts:230:3 › Students › take a student photo with the camera, retake, then save
+[202/229] [chromium] › specs\transportation-ajax.spec.ts:136:3 › Transportation without page reloads › deleting a bus with no history goes back to the console
+[203/229] [chromium] › specs\transportation.spec.ts:86:3 › Transportation › edit and deactivate a driver and a route
+[204/229] [chromium] › specs\students.spec.ts:263:3 › Students › upload, preview, cancel and remove a student photo
+[205/229] [chromium] › specs\transportation-ajax.spec.ts:165:3 › Assignments list (server paging) › search, status filter, sort and pages run on the server and keep the URL
+[206/229] [chromium] › specs\verification-ajax.spec.ts:27:3 › Verification log (server paging) › search, sort and the URL: the log runs on the server
+[207/229] [chromium] › specs\transportation.spec.ts:122:3 › Transportation › edit a bus, take it out of service and back
+[208/229] [chromium] › specs\transportation-ajax.spec.ts:194:3 › Assignments list (server paging) › ending an assignment keeps the search and page; changing a bus works from any page
+[209/229] [chromium] › specs\verification-ajax.spec.ts:50:3 › Verification log (server paging) › the result filter and the date range narrow the log; the header figures stay
+[210/229] [chromium] › specs\transportation.spec.ts:145:3 › Transportation › change a student's bus, then end the assignment; history is kept
+[211/229] [chromium] › specs\transportation-ajax.spec.ts:218:3 › Assignments list (server paging) › a page past the end offers the last page
+[212/229] [chromium] › specs\verification-ajax.spec.ts:72:3 › Verification log (server paging) › a hand-edited URL never breaks the page
+[213/229] [chromium] › specs\transportation-ajax.spec.ts:223:3 › Assignments list (server paging) › the console works without JavaScript
+[214/229] [chromium] › specs\verification-ajax.spec.ts:78:3 › Verification log (server paging) › a page past the end offers the last page
+[215/229] [chromium] › specs\transportation.spec.ts:176:3 › Transportation rules › a full bus shows Full, cannot be picked, and the change is audited
+[216/229] [chromium] › specs\verification-ajax.spec.ts:103:3 › Temporary pickup decisions › approve, then revoke, update the page in place
+[217/229] [chromium] › specs\verification-ajax.spec.ts:122:3 › Temporary pickup decisions › reject needs a reason and updates the page in place
+[218/229] [chromium] › specs\api.spec.ts:7:3 › API › health reports API and database OK @smoke
+[219/229] [chromium] › specs\api.spec.ts:13:3 › API › every admin endpoint refuses anonymous callers
+[220/229] [chromium] › specs\api.spec.ts:21:3 › API › a tampered token is refused
+[221/229] [chromium] › specs\api.spec.ts:30:3 › API › admin list endpoints return JSON @smoke
+[222/229] [chromium] › specs\api.spec.ts:42:3 › API › server-side validation: future birth date, empty name, unknown ids
+[223/229] [chromium] › specs\api.spec.ts:51:3 › API › a guardian can only see their own children
+[224/229] [chromium] › specs\api.spec.ts:68:3 › API › an RFID scan without a device key or admin token is refused
+[225/229] [chromium] › specs\api.spec.ts:73:3 › API › CORS allows the Admin Web origin and not others
+[226/229] [profile] › specs\profile.spec.ts:8:3 › Profile › shows the signed-in admin
+[227/229] [profile] › specs\profile.spec.ts:14:3 › Profile › wrong current password is refused
+[228/229] [profile] › specs\profile.spec.ts:22:3 › Profile › a weak new password is refused
+[229/229] [profile] › specs\profile.spec.ts:32:3 › Profile › change the password, sign in with the new one, then change it back
+  229 passed (3.0m)

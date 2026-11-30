@@ -49,6 +49,11 @@ public class RouteStopRequestValidator : AbstractValidator<RouteStopRequest>
     {
         RuleFor(x => x.Name).NotEmpty().MaximumLength(100);
         RuleFor(x => x.Address).MaximumLength(200);
+        RuleFor(x => x.Kind).IsInEnum().When(x => x.Kind is not null);
+        RuleFor(x => x.Latitude).InclusiveBetween(-90, 90).When(x => x.Latitude is not null);
+        RuleFor(x => x.Longitude).InclusiveBetween(-180, 180).When(x => x.Longitude is not null);
+        RuleFor(x => x).Must(x => (x.Latitude is null) == (x.Longitude is null))
+            .WithMessage("Give both latitude and longitude, or neither.").WithName("Latitude");
     }
 }
 

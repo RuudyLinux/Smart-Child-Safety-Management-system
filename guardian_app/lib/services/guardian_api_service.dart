@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import '../core/api_client.dart';
 import '../models/models.dart';
 import '../models/portal_models.dart';
+import '../models/bus_live.dart';
 
 /// Wraps all ChildGuard.Api calls the Guardian app needs. One place to see
 /// every endpoint this app depends on.
@@ -124,6 +125,9 @@ class GuardianApiService {
     return (json as List).map((e) => JourneyEvent.fromJson(e)).toList();
   }
 
+  Future<BusLive> getBusLive(int studentId) async =>
+      BusLive.fromJson((await _client.get('/api/me/students/$studentId/bus-live') as Map).cast<String, dynamic>());
+
   Future<StudentReport> getStudentReport(int studentId, DateTime from, DateTime to) async => StudentReport.fromJson(
       (await _client.get('/api/me/students/$studentId/report?from=${apiDate(from)}&to=${apiDate(to)}') as Map)
           .cast<String, dynamic>());
@@ -188,9 +192,6 @@ class GuardianApiService {
     await _client.patch('/api/me/notifications/$id/read', {});
   }
 
-  Future<void> registerFace(String imageBase64) async {
-    await _client.post('/api/me/face-registration', {'imageBase64': imageBase64});
-  }
 
   // ---- Reference faces ----
   // Several photos (different light and angle) make pickup verification more reliable. Photos are
@@ -199,21 +200,6 @@ class GuardianApiService {
   Future<FaceReferences> getFaceReferences() async {
     final json = await _client.get('/api/me/face-references');
     return FaceReferences.fromJson(json);
-  }
-
-  Future<FaceImageAnalysis> analyzeFaceImage(String imageBase64) async {
-    final json = await _client.post('/api/me/face-references/analyze',
-        {'imageBase64': imageBase64, 'purpose': 'registration'});
-    return FaceImageAnalysis.fromJson(json);
-  }
-
-  Future<AddFaceReferenceResult> addFaceReference(String imageBase64, String? label) async {
-    final json = await _client.post('/api/me/face-references', {'imageBase64': imageBase64, 'label': label});
-    return AddFaceReferenceResult.fromJson(json);
-  }
-
-  Future<void> removeFaceReference(int id) async {
-    await _client.delete('/api/me/face-references/$id');
   }
 
   Future<void> registerDeviceToken(String fcmToken) async {
@@ -228,14 +214,6 @@ class GuardianApiService {
   String get myPhotoUrl => _client.imageUrl('/api/me/photo');
   String studentPhotoUrl(int studentId) => _client.imageUrl('/api/me/students/$studentId/photo');
   Future<Map<String, String>> photoHeaders() => _client.authHeaders();
-
-  Future<void> uploadMyPhoto(List<int> bytes, String filename, String contentType) async {
-    await _client.postFile('/api/me/photo', bytes, filename, contentType);
-  }
-
-  Future<void> deleteMyPhoto() async {
-    await _client.delete('/api/me/photo');
-  }
 }
 
 String encodeImageBytes(List<int> bytes) => base64Encode(bytes);
