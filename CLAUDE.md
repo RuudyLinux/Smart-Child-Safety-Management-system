@@ -5,7 +5,7 @@
 ## Layout
 - `src/ChildGuard.Domain` entities/enums · `Application` services, DTOs, validators, interfaces · `Infrastructure` EF, repos, MySQL migrations (`Persistence/Migrations`) and, in `ChildGuard.Infrastructure.Postgres`, the separate PostgreSQL migrations, read models (`SafetyReadService`, `DashboardService`) · `Api` controllers, auth, rate limits · `AdminWeb` MVC UI calling the API via `ApiClient`
 - `tests/ChildGuard.Application.Tests` unit (fakes in `Fakes/`) · `tests/ChildGuard.Api.IntegrationTests` real API + throwaway DB
-- `guardian_app/` Flutter · `apps/driver_app/` Flutter driver app (trips, RFID + guardian face handovers; see `docs/DRIVER_APP.md`) · `face-service/` FastAPI · `docs/PRODUCTION_DEPLOYMENT.md`
+- `guardian_app/` Flutter · `apps/driver_app/` Flutter driver app (trips, RFID + guardian face handovers; see `docs/DRIVER_APP.md`) · `face-service/` FastAPI · `docs/PRODUCTION_DEPLOYMENT.md` · Android APK release + Firebase push: `docs/ANDROID_RELEASE.md`
 
 ## Commands
 - Build: `dotnet build ChildGuard.slnx -v q`

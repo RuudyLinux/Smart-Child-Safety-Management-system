@@ -3,12 +3,13 @@ import 'package:driver_app/core/session_store.dart';
 import 'package:driver_app/core/theme.dart';
 import 'package:driver_app/data/models.dart';
 import 'package:driver_app/features/emergency/emergency_screen.dart';
-import 'package:driver_app/features/shell/driver_shell.dart';
+import 'package:driver_app/router.dart';
 import 'package:driver_app/features/verify/verify_screen.dart';
 import 'package:driver_app/rfid/mock_rfid_reader.dart';
 import 'package:driver_app/state/app_state.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import 'fake_api.dart';
@@ -45,23 +46,29 @@ void main() {
   Trip trip(TripState s) =>
       Trip(1, 12, 'Bus 12', 3, 'North route', TripDirection.toSchool, s, DateTime.now(), null, 0, const []);
 
-  Future<void> pump(WidgetTester tester, {TripState? state, Size size = const Size(400, 860)}) async {
+  late GoRouter router;
+  late AppState app;
+
+  Future<void> pump(WidgetTester tester, {TripState? state, Size size = const Size(400, 860), String start = Paths.home}) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     final api = FakeDriverApi()
       ..meAnswer = DriverHome(7, 'Ravi Shah', 'DRV-014', [bus], state == null ? null : trip(state))
       ..profileAnswer = ApiException('Not found.', 404);
-    final app = AppState(client: ApiClient(baseUrl: 'http://test'), api: api, store: _MemoryStore())
+    app = AppState(client: ApiClient(baseUrl: 'http://test'), api: api, store: _MemoryStore())
       ..driverName = 'Ravi Shah'
-      ..employeeCode = 'DRV-014';
+      ..employeeCode = 'DRV-014'
+      ..status = AuthStatus.signedIn;
+    router = buildRouter(app, initialLocation: start);
+    addTearDown(router.dispose);
     await app.loadHome();
     await tester.pumpWidget(MultiProvider(
       providers: [
         ChangeNotifierProvider.value(value: app),
         Provider.value(value: RfidReaderFactory([MockRfidReader()])),
       ],
-      child: MaterialApp(theme: buildTheme(), home: const DriverShell()),
+      child: MaterialApp.router(theme: buildTheme(), routerConfig: router),
     ));
     await settle(tester);
   }
@@ -167,5 +174,63 @@ void main() {
         expect(tester.takeException(), isNull, reason: '$size tab $i');
       }
     }
+  });
+
+  // What the browser's address bar shows.
+  String location() => router.routeInformationProvider.value.uri.toString();
+
+  testWidgets('each section has its own address', (tester) async {
+    await pump(tester, state: TripState.active);
+    expect(location(), Paths.home);
+    for (final (label, path) in [('Students', Paths.students), ('Verify', Paths.verify), ('Profile', Paths.profile)]) {
+      await go(tester, label);
+      expect(location(), path);
+    }
+  });
+
+  testWidgets('opening an address directly shows that section (reload, shared link)', (tester) async {
+    await pump(tester, state: TripState.active, start: Paths.students);
+    expect(find.text('Students (3)'), findsOneWidget);
+    expect(find.widgetWithText(AppBar, 'Students'), findsOneWidget);
+  });
+
+  testWidgets('back closes Emergency and returns to the section it was opened from', (tester) async {
+    await pump(tester, state: TripState.active);
+    await go(tester, 'Students');
+    await tester.tap(find.byKey(const Key('bar-emergency')));
+    await settle(tester);
+    expect(location(), Paths.emergency);
+    await tester.tap(find.byType(BackButton));
+    await settle(tester);
+    expect(location(), Paths.students);
+    expect(find.byType(EmergencyScreen), findsNothing);
+  });
+
+  testWidgets('phone back on another section goes to Home first', (tester) async {
+    await pump(tester, state: TripState.active);
+    await go(tester, 'Profile');
+    await tester.binding.handlePopRoute();
+    await settle(tester);
+    expect(location(), Paths.home);
+  });
+
+  testWidgets('signed out: every address leads to sign-in, then back to the page asked for', (tester) async {
+    await pump(tester, state: TripState.active, start: Paths.students);
+    app.status = AuthStatus.needsSignIn;
+    app.notifyListeners();
+    await settle(tester);
+    expect(router.routerDelegate.currentConfiguration.uri.path, Paths.signIn);
+    app.status = AuthStatus.signedIn;
+    app.notifyListeners();
+    await settle(tester);
+    expect(location(), Paths.students);
+  });
+
+  testWidgets('an unknown address offers a way home', (tester) async {
+    await pump(tester, state: TripState.active, start: '/nowhere');
+    expect(find.text('This page does not exist.'), findsOneWidget);
+    await tester.tap(find.text('Go to Home'));
+    await settle(tester);
+    expect(location(), Paths.home);
   });
 }
