@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 
 import '../../core/api_client.dart';
 import '../../core/layout.dart';
+import '../../router.dart';
 import '../../core/theme.dart';
 import '../../data/models.dart';
 import '../../state/app_state.dart';
@@ -48,7 +49,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   Future<void> _changePassword() async {
-    final changed = await Navigator.of(context).push<bool>(MaterialPageRoute(builder: (_) => const ChangePasswordScreen()));
+    final changed = await openPage<bool>(context, Paths.changePassword, () => const ChangePasswordScreen());
     if (changed == true && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Password changed.')));
     }

@@ -7,7 +7,7 @@ class FakeDriverApi implements DriverApi {
   final List<Object> scanAnswers = [];
   final List<Object> challengeAnswers = [];
   final List<Object> liveAnswers = [];
-  final List<({String cardUid, int stopId, String scanId})> scans = [];
+  final List<({String cardUid, int stopId, String scanId, bool offline, DateTime? recordedAt})> scans = [];
   int liveCalls = 0;
 
   T _next<T>(List<Object> answers) {
@@ -17,8 +17,9 @@ class FakeDriverApi implements DriverApi {
   }
 
   @override
-  Future<Handover> scan(int tripId, {required String cardUid, required int stopId, required String scanId}) async {
-    scans.add((cardUid: cardUid, stopId: stopId, scanId: scanId));
+  Future<Handover> scan(int tripId,
+      {required String cardUid, required int stopId, required String scanId, DateTime? recordedAt, bool offline = false}) async {
+    scans.add((cardUid: cardUid, stopId: stopId, scanId: scanId, offline: offline, recordedAt: recordedAt));
     return _next<Handover>(scanAnswers);
   }
 

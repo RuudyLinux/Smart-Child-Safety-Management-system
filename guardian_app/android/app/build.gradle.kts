@@ -1,3 +1,14 @@
+import java.util.Properties
+
+// Release signing. The key never lives in the repository: locally `android/key.properties` points at it, in CI the
+// Android release workflow writes that file from repository secrets. Without it, release builds fall back to the
+// debug key so `flutter run --release` still works on a developer PC.
+val keystoreProperties = Properties().apply {
+    val f = rootProject.file("key.properties")
+    if (f.exists()) f.inputStream().use { load(it) }
+}
+val hasReleaseKey = keystoreProperties.getProperty("storeFile") != null
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
@@ -29,11 +40,20 @@ android {
         versionName = flutter.versionName
     }
 
+    signingConfigs {
+        if (hasReleaseKey) {
+            create("release") {
+                storeFile = file(keystoreProperties.getProperty("storeFile"))
+                storePassword = keystoreProperties.getProperty("storePassword")
+                keyAlias = keystoreProperties.getProperty("keyAlias")
+                keyPassword = keystoreProperties.getProperty("keyPassword")
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName(if (hasReleaseKey) "release" else "debug")
         }
     }
 }
@@ -46,4 +66,11 @@ kotlin {
 
 flutter {
     source = "../.."
+}
+
+// Push notifications (Firebase Cloud Messaging). Applied only when the Firebase config file is present, so the app
+// still builds without a Firebase project; the app then keeps in-app notifications only. The file is not committed:
+// the Android release workflow writes it from the GOOGLE_SERVICES_JSON secret (see docs/ANDROID_RELEASE.md).
+if (file("google-services.json").exists()) {
+    apply(plugin = "com.google.gms.google-services")
 }

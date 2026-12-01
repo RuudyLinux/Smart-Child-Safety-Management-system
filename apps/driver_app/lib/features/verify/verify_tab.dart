@@ -43,7 +43,7 @@ class VerifyTab extends StatelessWidget {
               if (bus != null) ...[
                 const SizedBox(height: CgSpace.lg),
                 FilledButton.icon(
-                  onPressed: () => context.read<ShellController>().go(DriverTab.home),
+                  onPressed: () => goToTab(context, DriverTab.home),
                   icon: const Icon(Icons.space_dashboard_outlined),
                   label: const Text('Go to Home'),
                 ),

@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../core/layout.dart';
 import '../../core/theme.dart';
 import '../../data/models.dart';
+import '../../offline/scan_queue.dart';
 import '../../rfid/mock_rfid_reader.dart';
 import '../../rfid/rfid_reader.dart';
 import '../../state/app_state.dart';
@@ -38,7 +39,8 @@ class _VerifyScreenState extends State<VerifyScreen> {
   @override
   void initState() {
     super.initState();
-    _c = VerifyController(context.read<AppState>().api, tripId: widget.trip.tripId)..addListener(_changed);
+    _c = VerifyController(context.read<AppState>().api, tripId: widget.trip.tripId, queue: context.read<ScanQueue?>())
+      ..addListener(_changed);
     _readers = context.read<RfidReaderFactory>().available;
     _reader = _readers.first;
     final stops = widget.bus.stops;
@@ -69,7 +71,7 @@ class _VerifyScreenState extends State<VerifyScreen> {
       final tag = await _reader.readOnce();
       if (mounted) setState(() => _waiting = false);
       if (tag == null || !mounted) return;
-      await _c.submitCard(tag.uid, stop.stopId);
+      await _c.submitCard(tag.uid, stop.stopId, schoolStop: stop.isSchool, stopName: stop.name);
     } on RfidReadException catch (e) {
       setState(() {
         _readError = e.message;
@@ -184,6 +186,30 @@ class _VerifyScreenState extends State<VerifyScreen> {
           const SizedBox(height: 12),
           FilledButton(onPressed: _done, child: const Text('Back to scanning')),
         ];
+      case VerifyStage.queued:
+        return [
+          Container(
+            key: const Key('scan-queued'),
+            padding: const EdgeInsets.all(CgSpace.md),
+            decoration: BoxDecoration(
+              color: CgColors.warningSoft,
+              borderRadius: BorderRadius.circular(CgRadius.lg),
+              border: Border.all(color: CgColors.warning.withValues(alpha: 0.3)),
+            ),
+            child: const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [
+                Icon(Icons.cloud_off_rounded, color: CgColors.warning),
+                SizedBox(width: CgSpace.xs),
+                Expanded(child: Text('Saved on this phone. Not recorded yet.', style: TextStyle(color: CgColors.warning, fontWeight: FontWeight.w700))),
+              ]),
+              SizedBox(height: 6),
+              Text('There is no connection. The scan is sent automatically when the connection returns, with the time the '
+                  'card was tapped. Check the result under Saved scans on Home.'),
+            ]),
+          ),
+          const SizedBox(height: 12),
+          FilledButton(onPressed: _done, child: const Text('Next student')),
+        ];
       case VerifyStage.error:
         return [
           StatusBanner.error('${_c.error}\nNothing was recorded. Try again.'),
@@ -221,6 +247,9 @@ class _VerifyScreenState extends State<VerifyScreen> {
           },
         ),
       const SizedBox(height: 12),
+      if ((context.watch<ScanQueue?>()?.pendingForTrip(widget.trip.tripId) ?? 0) > 0)
+        StatusBanner.warning(
+            '${context.watch<ScanQueue?>()!.pendingForTrip(widget.trip.tripId)} saved scan(s) waiting for a connection. They are sent automatically.'),
       if (mock != null) const StatusBanner.warning('DEVELOPMENT READER. Typed UIDs are not physical card reads. Never use this for real trips.'),
       if (_availability == RfidAvailability.disabled) const StatusBanner.warning('NFC is turned off. Turn it on in the phone settings.'),
       if (_availability == RfidAvailability.unsupported) const StatusBanner.error('This phone cannot read cards with this reader.'),

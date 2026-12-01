@@ -1,8 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/layout.dart';
+import '../../offline/saved_scans_card.dart';
+import '../../offline/scan_queue.dart';
+import '../../router.dart';
 import '../../core/theme.dart';
 import '../../data/models.dart';
 import '../../state/app_state.dart';
@@ -32,7 +36,7 @@ class HomeScreen extends StatelessWidget {
     final trip = app.trip;
     final name = app.driverName ?? home?.fullName ?? 'Driver';
     // Inside the menu the top bar holds the brand, refresh and profile; on its own this screen shows them itself.
-    final shell = context.read<ShellController?>();
+    final shell = GoRouter.maybeOf(context) != null;
 
     final short = CgLayout.isShort(context);
     final gutter = CgLayout.gutter(context);
@@ -46,7 +50,7 @@ class HomeScreen extends StatelessWidget {
             wideMaxWidth: wideMaxWidth,
             padding: EdgeInsets.fromLTRB(gutter, CgSpace.sm, gutter, CgSpace.xxl),
             children: [
-              if (shell == null) ...[
+              if (!shell) ...[
                 _Header(name: name, employeeCode: app.employeeCode ?? home?.employeeCode),
                 SizedBox(height: CgLayout.gap(context)),
               ],
@@ -72,8 +76,8 @@ class HomeScreen extends StatelessWidget {
                       FilledButton.icon(
                         key: const Key('open-verify'),
                         style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(56)),
-                        onPressed: () => shell != null
-                            ? shell.go(DriverTab.verify)
+                        onPressed: () => shell
+                            ? goToTab(context, DriverTab.verify)
                             : Navigator.of(context).push(MaterialPageRoute(builder: (_) => VerifyScreen(trip: trip!, bus: bus))),
                         icon: const Icon(Icons.contactless_outlined),
                         label: const Text('Verify student'),
@@ -83,7 +87,7 @@ class HomeScreen extends StatelessWidget {
                     FilledButton.icon(
                       key: const Key('open-emergency'),
                       style: FilledButton.styleFrom(backgroundColor: CgColors.errorText, minimumSize: const Size.fromHeight(56)),
-                      onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const EmergencyScreen())),
+                      onPressed: () => openPage(context, Paths.emergency, () => const EmergencyScreen()),
                       icon: const Icon(Icons.sos),
                       label: const Text('Emergency / SOS'),
                     ),
@@ -91,6 +95,7 @@ class HomeScreen extends StatelessWidget {
                     CgFadeIn(index: 1, child: _Counts(bus: bus, trip: trip)),
                     const SizedBox(height: CgSpace.md),
                     if (app.tracker != null) const GpsCard(),
+                    if (context.watch<ScanQueue?>() != null) const SavedScansCard(),
                   ],
                   end: [_Students(bus: bus, trip: trip)],
                 ),
@@ -158,11 +163,23 @@ class _TripCard extends StatelessWidget {
   }
 
   Future<void> _end(BuildContext context, AppState app) async {
+    // Scans saved without a connection are sent first: once the trip has ended the server refuses them, and those
+    // students would be reported as still on the bus.
+    final queue = context.read<ScanQueue?>();
+    final tripId = trip?.tripId;
+    if (queue != null && tripId != null && queue.pendingForTrip(tripId) > 0) await queue.syncNow();
+    if (!context.mounted) return;
+    final waiting = queue == null || tripId == null ? 0 : queue.pendingForTrip(tripId);
     final ok = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
         title: const Text('End this trip?'),
-        content: const Text('Students still recorded on the bus will be reported to the school office. Nobody is marked as having left the bus.'),
+        content: Text([
+          if (waiting > 0)
+            '$waiting saved scan(s) could not be sent yet (no connection). If you end the trip now, the server refuses them '
+                'and those students are reported as still on the bus. Connect and wait for them to send, if you can.\n',
+          'Students still recorded on the bus will be reported to the school office. Nobody is marked as having left the bus.',
+        ].join('\n')),
         actions: [
           TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
           FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('End trip')),

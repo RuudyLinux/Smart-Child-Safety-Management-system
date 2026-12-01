@@ -1,47 +1,34 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/layout.dart';
 import '../../core/theme.dart';
 import '../../state/app_state.dart';
 import '../../widgets/cg.dart';
-import '../emergency/emergency_screen.dart';
-import '../home/home_screen.dart';
-import '../profile/profile_screen.dart';
-import '../students/students_screen.dart';
-import '../verify/verify_tab.dart';
+import '../../router.dart';
 
 /// The signed-in app's sections, in menu order.
 enum DriverTab { home, students, verify, profile }
 
-/// Which section is showing. Screens inside the shell use it to move the driver to another section, for example
-/// the dashboard's "Verify student" button.
-class ShellController extends ChangeNotifier {
-  DriverTab _tab = DriverTab.home;
-  DriverTab get tab => _tab;
-
-  void go(DriverTab tab) {
-    if (tab == _tab) return;
-    _tab = tab;
-    notifyListeners();
-  }
-}
+/// Moves the driver to another section by its address, for example the dashboard's "Verify student" button.
+void goToTab(BuildContext context, DriverTab tab) => GoRouter.of(context).go(Paths.tabs[tab.index]);
 
 /// Signed-in frame: Home | Students | Verify | Profile.
 ///
-/// Phones get a bottom bar, tablets a rail and computers a labelled sidebar. The sections are the same widgets in
-/// every layout, so a window resize keeps each section's state. The SOS button sits in the top bar of every section
-/// except Home, which has its own large SOS button.
+/// Phones get a bottom bar, tablets a rail and computers a labelled sidebar. Each section has its own address
+/// (see [Paths]), so the browser's Back button and the phone's back gesture return to the previous section. The
+/// sections keep their state when the window is resized. The SOS button sits in the top bar of every section except
+/// Home, which has its own large SOS button.
 class DriverShell extends StatefulWidget {
-  const DriverShell({super.key});
+  final StatefulNavigationShell navigationShell;
+  const DriverShell({required this.navigationShell, super.key});
 
   @override
   State<DriverShell> createState() => _DriverShellState();
 }
 
 class _DriverShellState extends State<DriverShell> {
-  final _shell = ShellController();
-
   /// Keeps the section stack when a resize moves it into a different layout.
   final _bodyKey = GlobalKey(debugLabel: 'driver-sections');
 
@@ -52,26 +39,13 @@ class _DriverShellState extends State<DriverShell> {
     (DriverTab.profile, Icons.person_outline_rounded, Icons.person_rounded, 'Profile'),
   ];
 
-  @override
-  void initState() {
-    super.initState();
-    _shell.addListener(_changed);
-  }
+  DriverTab get _tab => _items[widget.navigationShell.currentIndex].$1;
 
-  void _changed() => setState(() {});
-
-  @override
-  void dispose() {
-    _shell.removeListener(_changed);
-    _shell.dispose();
-    super.dispose();
-  }
-
-  void _select(int i) => _shell.go(_items[i].$1);
+  void _select(int i) => widget.navigationShell.goBranch(i, initialLocation: i == widget.navigationShell.currentIndex);
 
   PreferredSizeWidget _topBar(BuildContext context, {required bool brand}) {
     final app = context.read<AppState>();
-    final tab = _shell.tab;
+    final tab = _tab;
     return AppBar(
       automaticallyImplyLeading: false,
       titleSpacing: CgLayout.gutter(context),
@@ -98,7 +72,7 @@ class _DriverShellState extends State<DriverShell> {
                 minimumSize: const Size(0, 40),
                 padding: const EdgeInsets.symmetric(horizontal: 14),
               ),
-              onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const EmergencyScreen())),
+              onPressed: () => context.push(Paths.emergency),
               icon: const Icon(Icons.sos, size: 20),
               label: const Text('SOS'),
             ),
@@ -110,15 +84,15 @@ class _DriverShellState extends State<DriverShell> {
 
   @override
   Widget build(BuildContext context) {
-    final index = _shell.tab.index;
-    final body = IndexedStack(
-      key: _bodyKey,
-      index: index,
-      children: const [HomeScreen(), StudentsScreen(), VerifyTab(), ProfileScreen(embedded: true)],
-    );
+    final index = widget.navigationShell.currentIndex;
+    final body = KeyedSubtree(key: _bodyKey, child: widget.navigationShell);
 
-    return ChangeNotifierProvider.value(
-      value: _shell,
+    // The phone's back gesture on another section returns to Home before it leaves the app.
+    return PopScope(
+      canPop: index == 0,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _select(0);
+      },
       child: Builder(
         builder: (context) {
           switch (CgLayout.of(context)) {
@@ -213,7 +187,7 @@ class _DriverFooter extends StatelessWidget {
           color: Colors.transparent,
           child: InkWell(
             borderRadius: BorderRadius.circular(CgRadius.md),
-            onTap: () => context.read<ShellController>().go(DriverTab.profile),
+            onTap: () => goToTab(context, DriverTab.profile),
             child: Padding(
               padding: const EdgeInsets.all(CgSpace.xs),
               child: Row(

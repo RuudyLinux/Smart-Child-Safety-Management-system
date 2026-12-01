@@ -279,9 +279,15 @@ tap sends nothing.
 The server accepts `offline: true` scans with the phone's capture time (`clientRecordedAt`). It allows ±2 minutes
 against server time and the trip start, refuses a scan older than the student's latest checkpoint, and also records
 the server-received time. **Home pickup and drop-off are never accepted offline** (`OFFLINE_NOT_ALLOWED`), because
-the face check runs on the server. The phone-side offline queue (Pending sync / Synced / Failed) is **not in this
-version of the app**. Today the app sends every scan online and shows an error with *Try again* (same `scanId`)
-when there is no connection.
+the face check runs on the server. **Phone-side offline queue:** at a **school stop**, a card scan that cannot reach the server is saved on the phone
+(Keystore/Keychain-backed storage, kept across restarts) with its `scanId` and the tap time, and the driver sees
+*Saved on this phone. Not recorded yet.* At a home stop the app shows an error instead: the face check needs the
+server. Saved scans are sent with `offline: true` every 30 seconds while any wait, or with *Send now* on Home under
+**Saved scans**, which lists each as *Pending sync*, *Synced* or *Failed* (with the server's reason; *Dismiss*
+clears it). A scan stays pending only while the server cannot be reached (no connection, timeout, 5xx); any other
+answer settles it. *End trip* sends waiting scans first and warns if some are still unsent, because the server
+refuses scans for an ended trip and those students would be reported as still on board. Synced scans are shown until
+the next day.
 
 ## 7. API
 
@@ -380,6 +386,5 @@ the browser's permission prompts.
 
 These are later phases. The app labels them as unavailable and never fakes them:
 
-- the phone-side offline queue
 - trip reports
 - Bluetooth and serial-mode reader adapters and DESFire authentication, which need the actual reader model and its SDK

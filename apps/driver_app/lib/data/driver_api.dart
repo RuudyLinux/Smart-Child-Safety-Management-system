@@ -21,7 +21,9 @@ abstract class DriverApi {
   Future<Trip> resumeTrip(int tripId);
   Future<Trip> endTrip(int tripId);
   Future<List<Handover>> handovers(int tripId);
-  Future<Handover> scan(int tripId, {required String cardUid, required int stopId, required String scanId});
+  /// [recordedAt] is when the card was tapped; [offline] marks a scan sent later from the phone's offline queue.
+  Future<Handover> scan(int tripId,
+      {required String cardUid, required int stopId, required String scanId, DateTime? recordedAt, bool offline = false});
   Future<LiveChallenge> challenge(int handoverId);
   Future<FaceAttempt> liveVerify(int handoverId, String challengeToken, List<LiveFrame> frames);
 
@@ -87,13 +89,14 @@ class HttpDriverApi implements DriverApi {
       ((await client.get('/api/driver/trips/$tripId/handovers')) as List).map((e) => Handover.fromJson(_map(e))).toList();
 
   @override
-  Future<Handover> scan(int tripId, {required String cardUid, required int stopId, required String scanId}) async =>
+  Future<Handover> scan(int tripId,
+          {required String cardUid, required int stopId, required String scanId, DateTime? recordedAt, bool offline = false}) async =>
       Handover.fromJson(_map(await client.post('/api/driver/trips/$tripId/scans', {
         'cardUid': cardUid,
         'stopId': stopId,
         'scanId': scanId,
-        'clientRecordedAt': DateTime.now().toUtc().toIso8601String(),
-        'offline': false,
+        'clientRecordedAt': (recordedAt ?? DateTime.now()).toUtc().toIso8601String(),
+        'offline': offline,
       })));
 
   @override

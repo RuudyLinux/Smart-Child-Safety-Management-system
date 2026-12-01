@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import '../../core/api_client.dart';
 import '../../data/driver_api.dart';
 import '../../data/models.dart';
+import '../../offline/scan_queue.dart';
 
 /// The stages of one student handover:  STUDENT RFID -> GUARDIAN FACE -> AUTOMATIC AUTHORIZATION.
 enum VerifyStage {
@@ -29,15 +30,22 @@ enum VerifyStage {
 
   /// The request did not complete (no connection, server error). Nothing is known to be recorded; retry.
   error,
+
+  /// No connection at a school stop: the scan is saved on the phone and sent when the connection returns.
+  /// Not a success: nothing is recorded until the server answers.
+  queued,
 }
 
 /// Drives the verification screen. It never decides anything itself: every transition comes from the server's
 /// answer, and success is shown only when the server returns the handover as Authorized.
 class VerifyController extends ChangeNotifier {
-  VerifyController(this.api, {required this.tripId});
+  VerifyController(this.api, {required this.tripId, this.queue});
 
   final DriverApi api;
   final int tripId;
+
+  /// The phone's offline queue. Null where there is none (then a lost connection is an error, as before).
+  final ScanQueue? queue;
 
   VerifyStage stage = VerifyStage.ready;
   Handover? handover;
@@ -45,14 +53,16 @@ class VerifyController extends ChangeNotifier {
   FaceResult? lastFace;
   String? error;
 
-  ({String uid, int stopId, String scanId})? _lastScan;
+  ({String uid, int stopId, String scanId, DateTime tappedAt, bool school, String stopName})? _lastScan;
   VerifyStage? _failedDuring;
 
   bool get showSuccess => stage == VerifyStage.authorized && handover?.isAuthorized == true;
   bool get busy => stage == VerifyStage.checkingCard || stage == VerifyStage.checkingFace;
 
   /// Step 1. A new physical tap gets a new scan id; [retry] resends the same one so the server can recognise it.
-  Future<void> submitCard(String uid, int stopId) => _scan((uid: uid, stopId: stopId, scanId: newScanId()));
+  /// At a school stop ([schoolStop]) a scan that cannot reach the server goes to the offline queue.
+  Future<void> submitCard(String uid, int stopId, {bool schoolStop = false, String stopName = ''}) => _scan(
+      (uid: uid, stopId: stopId, scanId: newScanId(), tappedAt: DateTime.now().toUtc(), school: schoolStop, stopName: stopName));
 
   /// Step 2a: ask the server for a fresh single-use head-turn challenge.
   Future<void> beginFace() async {
@@ -114,14 +124,28 @@ class VerifyController extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> _scan(({String uid, int stopId, String scanId}) s) async {
+  Future<void> _scan(({String uid, int stopId, String scanId, DateTime tappedAt, bool school, String stopName}) s) async {
     _lastScan = s;
     handover = null;
     lastFace = null;
     _set(VerifyStage.checkingCard);
     try {
-      _applyHandover(await api.scan(tripId, cardUid: s.uid, stopId: s.stopId, scanId: s.scanId));
+      _applyHandover(await api.scan(tripId, cardUid: s.uid, stopId: s.stopId, scanId: s.scanId, recordedAt: s.tappedAt));
     } on ApiException catch (e) {
+      final q = queue;
+      if (e.isOffline && s.school && q != null) {
+        await q.add(QueuedScan(
+            scanId: s.scanId, tripId: tripId, cardUid: s.uid, stopId: s.stopId, stopName: s.stopName, recordedAt: s.tappedAt));
+        error = null;
+        _failedDuring = null;
+        _set(VerifyStage.queued);
+        return;
+      }
+      if (e.isOffline && !s.school) {
+        _fail(VerifyStage.checkingCard,
+            ApiException('${e.message} A home stop needs the live guardian check, so it cannot be saved for later.', e.statusCode));
+        return;
+      }
       _fail(VerifyStage.checkingCard, e);
     }
   }
