@@ -242,3 +242,9 @@ See `ChildGuard_Master_Development_Task_Updated.md` — no GPS/live tracking,
 no student login/app, no SOS features, RFID identifies students, face
 recognition verifies guardians, single configurable RFID reader, no secrets
 in source control.
+
+## Contributors
+
+- [RuudyLinux](https://github.com/RuudyLinux)
+- [Helly2425](https://github.com/Helly2425)
+
